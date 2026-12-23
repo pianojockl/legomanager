@@ -706,13 +706,16 @@ lokale Android-Toolchain auf FreeBSD erzwingen.
 **Abnahme:** APK über den Rolling-Release-Direktlink herunterladbar und
 installierbar; App startet mit Platzhalter-UI.
 
-### M2 – Katalog laden & Sets suchen
-- [ ] `CatalogDatabase` inkl. Asset-Extraktion/Versionierung + Queries
-- [ ] Datenklassen, Repository-Grundgerüst
-- [ ] HomeScreen mit Suchfeld, Ergebnisliste (Coil-Bilder, Platzhalter),
+### M2 – Katalog laden & Sets suchen (abgeschlossen)
+- [x] `CatalogDatabase` inkl. Asset-Extraktion/Versionierung + Queries
+- [x] Datenklassen, Repository-Grundgerüst
+- [x] HomeScreen mit Suchfeld, Ergebnisliste (Coil-Bilder, Platzhalter),
       Lade-/Fehler-/Empty-Zustände
-- [ ] Klick öffnet Platzhalter-Detail (oder Detail kommt direkt in M3)
-- [ ] CI grün; Suchergebnisse für `6939-1`/„Saucer“ sichtbar
+- [x] Klick öffnet Platzhalter-Detail (oder Detail kommt direkt in M3)
+- [x] CI grün; Suchergebnisse für `6939-1`/„Saucer“ sichtbar
+
+**Hinweis:** Bottom-Navigation („Fehlende Teile“-Tab) wurde bewusst auf M4
+verschoben, wenn der echte Missing-Screen existiert.
 
 **Abnahme:** App entpackt Katalog beim Erststart, Suche liefert Sets
 (offline, ohne Netz), Setbilder laden online.

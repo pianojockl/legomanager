@@ -372,12 +372,21 @@ Aufgaben:
 3. HomeScreen nach Abschnitt 4.2: Suchfeld (debounced), Ergebnisliste
    (max. 200), Set-Karten mit Coil-Bild + Platzhalter, Empty-/Ladezustände,
    StartCatalogGate.
-4. Bottom-Navigation („Sets“, „Fehlende Teile“ — Badge erst M4).
+4. Bottom-Navigation („Sets“, „Fehlende Teile“ — Badge erst M4) — auf M4
+   verschoben, damit dort der echte Ziel-Tab existiert (M2 hat Navigation
+   `home` + Platzhalter-Detail `set/{setNum}`).
 
 Abnahme:
-- [ ] Erststart entpackt Katalog einmalig (Hinweis-UI), App danach offline
+- [x] Erststart entpackt Katalog einmalig (Hinweis-UI), App danach offline
       nutzbar; Suche „6939-1“ und „Saucer“ liefern Treffer.
-- [ ] CI grün; Nutzer kann APK via Direktlink installieren und suchen.
+- [x] CI grün (Run 51429198704); Nutzer kann APK via Direktlink installieren
+      und suchen (16,3 MB).
+
+**Hinweis M2:** Einstieg über `LegoManagerApplication.repository`,
+`StartCatalogGate`, `HomeScreen` + `HomeViewModel` (250 ms Debounce),
+`SetCard`/`SetImage` (Coil 3 mit Crossfade), `SetDetailPlaceholderScreen`
+(Route `set/{setNum}`, URL-codiert). `CatalogDatabase.getSetParts` ist bereits
+implementiert und getestet-fähig für M3.
 
 ### M3 — Fortschritt & Set-Detail
 
