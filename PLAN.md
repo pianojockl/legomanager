@@ -5,7 +5,9 @@ werden können: Set suchen → vollständige Teileliste sehen → gefundene Teil
 erfassen → fehlende Teile aggregieren und exportieren.
 
 **Dieses Dokument ist die Arbeitsanweisung für den umsetzenden Agenten auf
-FreeBSD.** Die Analyse des Vorbilds steht in
+FreeBSD.** Die priorisierte Abarbeitungs-Roadmap inkl. CI-Details
+(Rolling-Release-Direktlink, Minify-Strategie) steht in
+[`ROADMAP.md`](ROADMAP.md). Die Analyse des Vorbilds steht in
 [`docs/analyse-apk.md`](docs/analyse-apk.md). Die Referenzdateien (`_vorbild/`:
 XAPK und Screenshots) werden bewusst **nicht** ins Repository aufgenommen und
 wurden nach der Analyse gelöscht. Alles Wissenswerte steht in den beiden
@@ -293,6 +295,12 @@ android.nonTransitiveRClass=true
   `versionCode = 1`, `versionName = "0.1.0"`, `minSdk = 26`, `targetSdk = 37`,
   `compileSdk = 37` mit `minorApiLevel = 2` (AGP-9-DSL wie in `photoz`).
 - `compileOptions` JVM 17 (AGP-9-eigene Kotlin-Konfiguration analog `photoz`).
+- **Release-Build von Beginn an minifiziert** (`isMinifyEnabled = true`,
+  `isShrinkResources = true`, Default-Proguard-File +
+  `proguard-rules.pro`), in CI mit dem Debug-Keystore signiert, damit die
+  Test-APKs über alte Installationen aktualisieren; `debug`-Build bleibt
+  unminified. `mapping.txt` immer als Artifact/Release-Asset mitliefern
+  (Details: `ROADMAP.md` Abschnitt 2.2).
 - `buildFeatures { compose = true; buildConfig = true }` (BuildConfig für
   Katalog-Extraktionsversion).
 - Abhängigkeiten wie in Abschnitt 1; `implementation(platform("androidx.compose:compose-bom:2026.12.00"))`.
@@ -614,17 +622,48 @@ Schritte (Reihenfolge, Action-Versionen wie in `photoz`/`giteahub`):
 8. `python3 tools/build_catalog.py --cache-dir .catalog-cache --output app/src/main/assets/catalog.db.gz`
 9. `python3 -m unittest discover -s tools/tests -v`
 10. Katalog-Smoke-Checks (siehe Abschnitt 4) – z. B. inline `python3 - <<'PY'`.
-11. `./gradlew assembleDebug testDebugUnitTest lintDebug` (Wrapper bleibt die
-    Quelle der Gradle-Version).
-12. Versioniertes APK sammeln: `versionName` aus `app/build.gradle.kts` lesen,
-    nach `dist/legomanager-<version>-debug.apk` kopieren.
+11. `./gradlew assembleRelease testDebugUnitTest lintDebug` — das ausgelieferte
+    APK ist der **minifizierte Release-Build** (R8 + Resource-Shrinking,
+    in CI mit dem gecachten Debug-Keystore signiert); der `debug`-Build
+    bleibt für die Entwicklung unminified (Wrapper bleibt die Quelle der
+    Gradle-Version).
+12. Artefakte sammeln:
+    - `dist/legomanager-<version>.apk` (versioniert, aus
+      `app/build/outputs/apk/release/app-release.apk`)
+    - `dist/legomanager.apk` (fester Name für den Rolling-Release-Direktlink)
+    - `dist/mapping.txt.gz` (aus `app/build/outputs/mapping/release/mapping.txt`)
 13. `actions/upload-artifact@v7`:
-    - Name `legomanager-debug`
-    - Pfad `dist/*.apk`
+    - Name `legomanager-apk`
+    - Pfad `dist/*`
     - `if-no-files-found: error`, `retention-days: 30`
-14. Bei Tags `v*`: `gh release create "$GITHUB_REF_NAME" dist/*.apk
+14. **Rolling Release `latest`** bei jedem Push auf `main`:
+    `gh release delete latest --yes --cleanup-tag || true`, danach
+    `gh release create latest dist/legomanager.apk dist/mapping.txt.gz
+    --title "Continuous build" --prerelease` → stabiler Direktlink:
+    `https://github.com/pianojockl/legomanager/releases/download/latest/legomanager.apk`
+    (konkrete YAML-Vorlage: `ROADMAP.md` Abschnitt 6).
+15. Bei Tags `v*`: `gh release create "$GITHUB_REF_NAME"
+    dist/legomanager-<version>.apk dist/mapping.txt.gz
     --title "Lego Manager $GITHUB_REF_NAME" --generate-notes`
     (`GH_TOKEN: ${{ github.token }}`); Release-Signing über Secrets erst später.
+
+### Rolling Release „latest“ (Direktlink je Iteration)
+- Nach **jeder Iteration** soll der Nutzer das APK ohne GitHub-Login
+  herunterladen können: prerelease-Tag `latest`, feste Dateinamen, dadurch
+  immer derselbe Link (siehe oben).
+- `--prerelease` hält `releases/latest` für echte `v*`-Releases frei; der
+  Direktlink nutzt die Tag-URL und ist davon unabhängig.
+- Pflicht für den Agenten: den Link nach jeder Iteration im Bericht nennen
+  (Template `ROADMAP.md` 5.7).
+
+### Minify ab Beginn (Entscheidung)
+- Release-Variant minifiziert (R8 + `isShrinkResources`), debug-Variante
+  unminified; `mapping.txt.gz` immer mit ausliefern (Stacktraces bleiben
+  deobfuszierbar).
+- Pro: kleinerer Code-Anteil, Keep-Rule-Probleme fallen früh auf, kleinere
+  Downloads. Contra: +30–60 s Buildzeit, obfuszierte Traces (durch Mapping
+  behoben). Die APK-Größe dominiert der Katalog (`catalog.db.gz`) — R8
+  schrumpft vor allem den Code-Teil.
 
 **Wichtig für den Agenten:** Nach dem Anlegen des Workflows sofort nach
 GitHub pushen (Remote `github`) und CI-Ergebnis abwarten/prüfen. Zusätzlich
@@ -647,14 +686,18 @@ lokale Android-Toolchain auf FreeBSD erzwingen.
 - [ ] `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`,
       `app/build.gradle.kts`, Manifest, Theme, Launcher-Icon,
       `MainActivity` mit Platzhalter-Composable („Lego Manager“)
-- [ ] `.github/workflows/android.yml`
+- [ ] `.github/workflows/android.yml` (inkl. Rolling Release `latest`)
 - [ ] Python-Tests lokal auf FreeBSD grün
-- [ ] CI grün auf GitHub: Katalog wird gebaut, Unit-Tests/Lint/`assembleDebug`
-      laufen, Artifact `legomanager-debug` mit
-      `legomanager-<version>-debug.apk` vorhanden
+- [ ] CI grün auf GitHub: Katalog wird gebaut, Smoke-Checks ok,
+      `assembleRelease testDebugUnitTest lintDebug` laufen, Artifact
+      `legomanager-apk` vorhanden
+- [ ] Rolling-Release `latest` existiert und der Direktlink
+      `https://github.com/pianojockl/legomanager/releases/download/latest/legomanager.apk`
+      liefert eine installierbare (minifizierte, debug-signierte) APK
 - [ ] `git status` sauber (keine `catalog.db.gz`, keine `.catalog-cache`)
 
-**Abnahme:** CI-Artifact herunterladbar; APK startet mit Platzhalter-UI.
+**Abnahme:** APK über den Rolling-Release-Direktlink herunterladbar und
+installierbar; App startet mit Platzhalter-UI.
 
 ### M2 – Katalog laden & Sets suchen
 - [ ] `CatalogDatabase` inkl. Asset-Extraktion/Versionierung + Queries
@@ -736,8 +779,9 @@ summierte Mengen und Set-Herkunft; Kopierfunktion liefert lesbaren Text.
 ## 8. Definition of Done (MVP)
 
 1. CI auf GitHub Actions (`pianojockl/legomanager`, public) baut bei jedem
-   Push ein versioniertes Debug-APK als Artifact; Arbeit auf FreeBSD
-   benötigt kein lokales Android-SDK.
+   Push ein versioniertes, minifiziertes Debug-signiertes APK als Artifact
+   **und** aktualisiert das Rolling-Release `latest` (stabiler Direktlink
+   ohne Login); Arbeit auf FreeBSD erfordert kein lokales Android-SDK.
 2. App startet, entpackt Katalog, Suche funktioniert offline; Bilder laden
    mit Cache/Platzhalter.
 3. Set-Detail zeigt alle Pflichtteile (keine Ersatzteile) mit Farbe, Bild,
