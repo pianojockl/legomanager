@@ -13,6 +13,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.legomanager.app.data.LegoRepository
 import com.legomanager.app.ui.StartCatalogGate
+import com.legomanager.app.ui.appears.AppearsInScreen
 import com.legomanager.app.ui.browse.BrowseScreen
 import com.legomanager.app.ui.browse.CategorySetsScreen
 import com.legomanager.app.ui.detail.SetDetailScreen
@@ -21,6 +22,7 @@ import com.legomanager.app.ui.missing.MissingPartsScreen
 import com.legomanager.app.ui.missing.MissingViewModel
 import com.legomanager.app.ui.missing.MissingViewModelFactory
 import com.legomanager.app.ui.scanner.MinifigScannerScreen
+import com.legomanager.app.ui.settings.SettingsScreen
 
 @Composable
 fun LegoManagerApp(repository: LegoRepository) {
@@ -53,6 +55,11 @@ fun LegoManagerApp(repository: LegoRepository) {
                 launchSingleTop = true
             }
         }
+        val navigateSettings = {
+            navController.navigate(ROUTE_SETTINGS) {
+                launchSingleTop = true
+            }
+        }
 
         NavHost(
             navController = navController,
@@ -67,6 +74,7 @@ fun LegoManagerApp(repository: LegoRepository) {
                     missingCount = missingCount,
                     onNavigateBrowse = navigateBrowse,
                     onNavigateMissing = navigateMissing,
+                    onOpenSettings = navigateSettings,
                 )
             }
             composable(ROUTE_BROWSE) {
@@ -103,10 +111,17 @@ fun LegoManagerApp(repository: LegoRepository) {
                     viewModel = missingViewModel,
                     onNavigateSets = navigateHome,
                     onNavigateBrowse = navigateBrowse,
+                    onOpenSettings = navigateSettings,
+                )
+            }
+            composable(ROUTE_SETTINGS) {
+                SettingsScreen(
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable(ROUTE_SCANNER) {
                 MinifigScannerScreen(
+                    repository = repository,
                     onBack = { navController.popBackStack() },
                 )
             }
@@ -120,6 +135,33 @@ fun LegoManagerApp(repository: LegoRepository) {
                     repository = repository,
                     setNum = setNum,
                     onBack = { navController.popBackStack() },
+                    onAppearsIn = { part ->
+                        navController.navigate(
+                            "appears/${Uri.encode(part.partNum)}/${part.colorId}",
+                        )
+                    },
+                )
+            }
+            composable(
+                route = ROUTE_APPEARS,
+                arguments = listOf(
+                    navArgument(ARG_PART_NUM) { type = NavType.StringType },
+                    navArgument(ARG_COLOR_ID) { type = NavType.IntType },
+                ),
+            ) { backStackEntry ->
+                val rawPartNum = backStackEntry.arguments?.getString(ARG_PART_NUM).orEmpty()
+                val partNum = remember(rawPartNum) { Uri.decode(rawPartNum) }
+                val colorId = backStackEntry.arguments?.getInt(ARG_COLOR_ID) ?: 0
+                AppearsInScreen(
+                    repository = repository,
+                    partNum = partNum,
+                    colorId = colorId,
+                    onBack = { navController.popBackStack() },
+                    onSetClick = { setNum ->
+                        navController.navigate("set/${Uri.encode(setNum)}")
+                    },
+                    onOpenBrowse = navigateBrowse,
+                    onOpenSets = navigateHome,
                 )
             }
         }
@@ -132,5 +174,9 @@ private const val ARG_THEME_ID = "themeId"
 private const val ROUTE_CATEGORY = "browse/{$ARG_THEME_ID}"
 private const val ROUTE_MISSING = "missing"
 private const val ROUTE_SCANNER = "scanner"
+private const val ROUTE_SETTINGS = "settings"
 private const val ARG_SET_NUM = "setNum"
 private const val ROUTE_SET_DETAIL = "set/{$ARG_SET_NUM}"
+private const val ARG_PART_NUM = "partNum"
+private const val ARG_COLOR_ID = "colorId"
+private const val ROUTE_APPEARS = "appears/{$ARG_PART_NUM}/{$ARG_COLOR_ID}"

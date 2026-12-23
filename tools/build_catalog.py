@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import datetime
 import gzip
 import os
 import shutil
@@ -38,9 +39,13 @@ REQUIRED_TABLES = (
     "colors",
     "themes",
     "elements",
+    "part_mappings",
+    "color_mappings",
+    "set_mappings",
 )
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+MAPPING_SYSTEMS = {"BL", "BO", "LE", "LD"}
 BATCH_SIZE = 20_000
 
 SCHEMA_SQL = """
@@ -98,6 +103,31 @@ CREATE TABLE set_parts (
 ) WITHOUT ROWID;
 
 CREATE INDEX idx_sets_name ON sets(name COLLATE NOCASE);
+
+CREATE TABLE part_mappings (
+  part_num TEXT NOT NULL,
+  system TEXT NOT NULL,
+  external_id TEXT NOT NULL,
+  PRIMARY KEY (part_num, system, external_id)
+) WITHOUT ROWID;
+
+CREATE TABLE color_mappings (
+  color_id INTEGER NOT NULL,
+  system TEXT NOT NULL,
+  external_id TEXT NOT NULL,
+  PRIMARY KEY (color_id, system, external_id)
+) WITHOUT ROWID;
+
+CREATE TABLE set_mappings (
+  set_num TEXT NOT NULL,
+  system TEXT NOT NULL,
+  external_id TEXT NOT NULL,
+  PRIMARY KEY (set_num, system, external_id)
+) WITHOUT ROWID;
+
+-- M7 "Appears in": look up sets containing a part (with or without color).
+-- The (part_num, color_id) index also serves part_num-only ("all colors") queries.
+CREATE INDEX idx_set_parts_part_color ON set_parts(part_num, color_id);
 """
 
 
@@ -399,7 +429,26 @@ def read_data(cache_dir: Path, max_sets: int | None):
             )
         )
 
+    mappings = read_mappings(
+        cache_dir=cache_dir,
+        known_part_nums=set(parts) | {key[1] for key in set_parts},
+        known_color_ids=set(colors),
+        known_set_nums=set(sets),
+    )
+
+    latest_mtime = max(
+        cache_path(cache_dir, table).stat().st_mtime for table in REQUIRED_TABLES
+    )
+    source_updated_at = datetime.datetime.fromtimestamp(
+        latest_mtime, datetime.timezone.utc
+    ).strftime("%Y-%m-%dT%H:%M:%SZ")
+
     return {
+        "meta": {
+            "schema_version": str(SCHEMA_VERSION),
+            "source": "rebrickable-downloads",
+            "source_updated_at": source_updated_at,
+        },
         "themes": [
             (theme_id, themes[theme_id][0], themes[theme_id][1], theme_full_names[theme_id])
             for theme_id in sorted(themes)
@@ -412,6 +461,70 @@ def read_data(cache_dir: Path, max_sets: int | None):
             (set_num, part_num, color_id, quantity)
             for (set_num, part_num, color_id), quantity in sorted(set_parts.items())
         ],
+        **mappings,
+    }
+
+
+def read_mappings(
+    cache_dir: Path,
+    known_part_nums: set[str],
+    known_color_ids: set[int],
+    known_set_nums: set[str],
+) -> dict:
+    part_mappings: set[tuple[str, str, str]] = set()
+    with open_csv(cache_path(cache_dir, "part_mappings")) as fh:
+        reader = csv.reader(fh)
+        idx = index_header(next(reader))
+        for row in reader:
+            if not row:
+                continue
+            part_num = cell(row, idx.get("part_num")).strip()
+            system = cell(row, idx.get("ext_system")).strip().upper()
+            external_id = cell(row, idx.get("ext_id")).strip()
+            if (
+                part_num in known_part_nums
+                and system in MAPPING_SYSTEMS
+                and external_id
+                and parse_bool(cell(row, idx.get("is_export_id")))
+            ):
+                part_mappings.add((part_num, system, external_id))
+
+    color_mappings: set[tuple[int, str, str]] = set()
+    with open_csv(cache_path(cache_dir, "color_mappings")) as fh:
+        reader = csv.reader(fh)
+        idx = index_header(next(reader))
+        for row in reader:
+            if not row:
+                continue
+            color_id = parse_int(cell(row, idx.get("id")))
+            system = cell(row, idx.get("ext_system")).strip().upper()
+            external_id = cell(row, idx.get("ext_id")).strip()
+            if (
+                color_id is not None
+                and color_id in known_color_ids
+                and system in MAPPING_SYSTEMS
+                and external_id
+                and parse_bool(cell(row, idx.get("is_export_id")))
+            ):
+                color_mappings.add((color_id, system, external_id))
+
+    set_mappings: set[tuple[str, str, str]] = set()
+    with open_csv(cache_path(cache_dir, "set_mappings")) as fh:
+        reader = csv.reader(fh)
+        idx = index_header(next(reader))
+        for row in reader:
+            if not row:
+                continue
+            set_num = cell(row, idx.get("set_num")).strip()
+            system = cell(row, idx.get("ext_system")).strip().upper()
+            external_id = cell(row, idx.get("ext_id")).strip()
+            if set_num in known_set_nums and system in MAPPING_SYSTEMS and external_id:
+                set_mappings.add((set_num, system, external_id))
+
+    return {
+        "part_mappings": sorted(part_mappings),
+        "color_mappings": sorted(color_mappings),
+        "set_mappings": sorted(set_mappings),
     }
 
 
@@ -427,10 +540,7 @@ def write_sqlite(db_path: Path, data: dict) -> None:
         insert_many(
             connection,
             "INSERT INTO meta(key, value) VALUES (?, ?)",
-            [
-                ("schema_version", str(SCHEMA_VERSION)),
-                ("source", "rebrickable-downloads"),
-            ],
+            sorted(data["meta"].items()),
         )
         insert_many(
             connection,
@@ -465,6 +575,21 @@ def write_sqlite(db_path: Path, data: dict) -> None:
             "INSERT INTO set_parts(set_num, part_num, color_id, quantity)"
             " VALUES (?, ?, ?, ?)",
             data["set_parts"],
+        )
+        insert_many(
+            connection,
+            "INSERT INTO part_mappings(part_num, system, external_id) VALUES (?, ?, ?)",
+            data["part_mappings"],
+        )
+        insert_many(
+            connection,
+            "INSERT INTO color_mappings(color_id, system, external_id) VALUES (?, ?, ?)",
+            data["color_mappings"],
+        )
+        insert_many(
+            connection,
+            "INSERT INTO set_mappings(set_num, system, external_id) VALUES (?, ?, ?)",
+            data["set_mappings"],
         )
         connection.commit()
     finally:

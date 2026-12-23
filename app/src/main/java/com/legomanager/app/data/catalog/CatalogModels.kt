@@ -29,3 +29,8 @@ data class ThemeCategory(
     val lastYear: Int?,
     val setCount: Int,
 )
+
+data class PartSearchResult(
+    val totalCount: Int,
+    val sets: List<SetSummary>,
+)

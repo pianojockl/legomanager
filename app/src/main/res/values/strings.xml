@@ -67,6 +67,53 @@
     <string name="action_bricklink_search">Search on BrickLink</string>
     <string name="action_close">Close</string>
     <string name="element_copy_success">Element ID copied</string>
+    <string name="action_brickowl_search">Search on BrickOwl</string>
+    <string name="detail_open_rebrickable">Open on Rebrickable</string>
+    <string name="detail_open_brickset">Open on Brickset</string>
+    <string name="appears_action">Search in sets</string>
+    <string name="appears_title">Appears in sets</string>
+    <string name="appears_all_colors">All colors</string>
+    <string name="appears_scope_all">All sets</string>
+    <string name="appears_scope_favorites">Favorite categories</string>
+    <string name="appears_scope_tracked">My sets</string>
+    <string name="appears_result_count">%1$d sets found</string>
+    <string name="appears_empty_all">No sets found for this part.</string>
+    <string name="appears_empty_favorites">No sets found in favorite categories.</string>
+    <string name="appears_empty_tracked">None of your tracked sets contains this part.</string>
+    <string name="appears_open_browse">Go to browse</string>
+    <string name="appears_open_sets">Go to my sets</string>
+    <string name="about_improve_data">Improve data on Rebrickable</string>
+    <string name="about_open_ldraw">LDraw parts library</string>
+    <string name="about_open_lscan">L-Scan on GitHub</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_note">API keys are stored only locally on this device and are never included in the app. Without a BrickOwl key, exports and links still work.</string>
+    <string name="settings_country">Shipping country (ISO-2)</string>
+    <string name="settings_country_hint">Used for BrickOwl shipping estimates, e.g. DE, AT, CH, US.</string>
+    <string name="settings_brickowl_key">BrickOwl API key (optional)</string>
+    <string name="settings_brickowl_hint">Needed for the BrickOwl price/shipping estimate (official BrickOwl API key).</string>
+    <string name="settings_save">Save</string>
+    <string name="settings_saved">Settings saved</string>
+    <string name="settings_attribution">BrickOwl price data is attributed with a link to BrickOwl. BrickOwl catalog text data is ODbL; images are not used.</string>
+
+    <string name="buy_title">Buy missing parts</string>
+    <string name="buy_export_bricklink">Export BrickLink wanted list (XML)</string>
+    <string name="buy_export_pab">Export Pick a Brick CSV</string>
+    <string name="buy_estimate_brickowl">Estimate price incl. shipping (BrickOwl)</string>
+    <string name="buy_no_key_hint">Add a BrickOwl API key in settings to estimate price and shipping.</string>
+    <string name="buy_open_settings">Open settings</string>
+    <string name="buy_open_brickowl">Open BrickOwl cart</string>
+    <string name="buy_export_done">Exported %1$d positions</string>
+    <string name="buy_export_skipped">%1$d positions had no matching external ID and were skipped</string>
+    <string name="buy_export_error">Export failed. Please try again.</string>
+    <string name="buy_estimate_result">Estimated total: %1$s · missing pieces: %2$d</string>
+    <string name="buy_estimate_loading">Requesting BrickOwl estimate…</string>
+    <string name="buy_estimate_error">BrickOwl estimate failed. Check key, country or quota.</string>
+    <string name="buy_estimate_hint">Estimate includes shipping and minimum order value where available; max. 5 stores, max. 300 positions, at most 100 requests/day. Some stores show shipping only after a quote.</string>
+    <string name="buy_attribution">Price estimate by BrickOwl (brickowl.com)</string>
+    <string name="buy_export_name_xml">legomanager-wanted-list.xml</string>
+    <string name="buy_export_name_csv">legomanager-pick-a-brick.csv</string>
+    <string name="about_catalog_data_date">Catalog data date: %1$s</string>
 
     <string name="missing_header_summary">%1$d missing parts in %2$d positions</string>
     <string name="missing_tracked_sets">%1$d sets tracked</string>
@@ -114,4 +161,13 @@
     <string name="scanner_permission_hint">The scanner uses your camera to read the QR/Data Matrix code on the bottom of blind boxes. The web tool by Jay’s Brick Blog needs the camera permission.</string>
     <string name="scanner_grant_camera">Allow camera</string>
     <string name="scanner_open_browser">Open in browser</string>
+    <string name="scanner_manual_placeholder">7-digit code</string>
+    <string name="scanner_lookup">Look up</string>
+    <string name="scanner_result_title">Found minifigure</string>
+    <string name="scanner_not_found">Code not found</string>
+    <string name="scanner_not_found_hint">Code %1$s is not in the bundled database. Try Jay’s Brick Blog.</string>
+    <string name="scanner_scan_again">Scan again</string>
+    <string name="scanner_code">Code: %1$s</string>
+    <string name="scanner_factory">Factory/region: %1$s</string>
+    <string name="scanner_attribution">Code data: L-Scan (MIT) · Image loaded online from L-Scan</string>
 </resources>

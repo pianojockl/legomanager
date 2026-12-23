@@ -67,6 +67,53 @@
     <string name="action_bricklink_search">Auf BrickLink suchen</string>
     <string name="action_close">Schließen</string>
     <string name="element_copy_success">Element-ID kopiert</string>
+    <string name="action_brickowl_search">Auf BrickOwl suchen</string>
+    <string name="detail_open_rebrickable">Auf Rebrickable öffnen</string>
+    <string name="detail_open_brickset">Auf Brickset öffnen</string>
+    <string name="appears_action">In Sets suchen</string>
+    <string name="appears_title">In Sets suchen</string>
+    <string name="appears_all_colors">Alle Farben</string>
+    <string name="appears_scope_all">Alle Sets</string>
+    <string name="appears_scope_favorites">Favoriten-Kategorien</string>
+    <string name="appears_scope_tracked">Meine Sets</string>
+    <string name="appears_result_count">%1$d Sets gefunden</string>
+    <string name="appears_empty_all">Keine Sets mit diesem Teil gefunden.</string>
+    <string name="appears_empty_favorites">Keine Sets in favorisierten Kategorien gefunden.</string>
+    <string name="appears_empty_tracked">Keines deiner verfolgten Sets enthält dieses Teil.</string>
+    <string name="appears_open_browse">Zu Stöbern</string>
+    <string name="appears_open_sets">Zu Meinen Sets</string>
+    <string name="about_improve_data">Daten auf Rebrickable verbessern</string>
+    <string name="about_open_ldraw">LDraw-Teilebibliothek</string>
+    <string name="about_open_lscan">L-Scan auf GitHub</string>
+
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_note">API-Keys werden nur lokal auf diesem Gerät gespeichert und nicht in die App eingebaut. Ohne BrickOwl-Key funktionieren Exporte und Links trotzdem.</string>
+    <string name="settings_country">Versandland (ISO-2)</string>
+    <string name="settings_country_hint">Für BrickOwl-Versandschätzungen, z. B. DE, AT, CH, US.</string>
+    <string name="settings_brickowl_key">BrickOwl-API-Key (optional)</string>
+    <string name="settings_brickowl_hint">Wird für die BrickOwl-Preis-/Versandschätzung benötigt (offizieller BrickOwl-API-Key).</string>
+    <string name="settings_save">Speichern</string>
+    <string name="settings_saved">Einstellungen gespeichert</string>
+    <string name="settings_attribution">BrickOwl-Preisdaten werden mit Link zu BrickOwl attribuiert. BrickOwl-Katalogtextdaten stehen unter ODbL; Bilder werden nicht verwendet.</string>
+
+    <string name="buy_title">Fehlende Teile bestellen</string>
+    <string name="buy_export_bricklink">BrickLink-Wunschliste exportieren (XML)</string>
+    <string name="buy_export_pab">Pick-a-Brick-CSV exportieren</string>
+    <string name="buy_estimate_brickowl">Preis inkl. Versand schätzen (BrickOwl)</string>
+    <string name="buy_no_key_hint">Hinterlege in den Einstellungen einen BrickOwl-API-Key, um Preis und Versand zu schätzen.</string>
+    <string name="buy_open_settings">Einstellungen öffnen</string>
+    <string name="buy_open_brickowl">BrickOwl-Warenkorb öffnen</string>
+    <string name="buy_export_done">%1$d Positionen exportiert</string>
+    <string name="buy_export_skipped">%1$d Positionen ohne passende externe ID wurden übersprungen</string>
+    <string name="buy_export_error">Export fehlgeschlagen. Bitte erneut versuchen.</string>
+    <string name="buy_estimate_result">Geschätzte Summe: %1$s · fehlende Teile: %2$d</string>
+    <string name="buy_estimate_loading">BrickOwl-Schätzung wird angefragt …</string>
+    <string name="buy_estimate_error">BrickOwl-Schätzung fehlgeschlagen. Key, Land oder Tagesquote prüfen.</string>
+    <string name="buy_estimate_hint">Schätzung enthält Versand und Mindestbestellwert, sofern verfügbar; max. 5 Shops, max. 300 Positionen, höchstens 100 Anfragen/Tag. Manche Shops nennen den Versand erst per Angebot.</string>
+    <string name="buy_attribution">Preisschätzung von BrickOwl (brickowl.com)</string>
+    <string name="buy_export_name_xml">legomanager-wunschliste.xml</string>
+    <string name="buy_export_name_csv">legomanager-pick-a-brick.csv</string>
+    <string name="about_catalog_data_date">Katalog-Datenstand: %1$s</string>
 
     <string name="missing_header_summary">%1$d fehlende Teile in %2$d Positionen</string>
     <string name="missing_tracked_sets">%1$d Sets verfolgt</string>
@@ -115,4 +162,13 @@
     <string name="scanner_permission_hint">Der Scanner nutzt die Kamera, um den QR-/Data-Matrix-Code auf dem Boden der Blind-Boxen zu lesen. Das Web-Tool von Jay’s Brick Blog braucht dafür die Kameraberechtigung.</string>
     <string name="scanner_grant_camera">Kamera erlauben</string>
     <string name="scanner_open_browser">Im Browser öffnen</string>
+    <string name="scanner_manual_placeholder">7-stelliger Code</string>
+    <string name="scanner_lookup">Code suchen</string>
+    <string name="scanner_result_title">Minifigur gefunden</string>
+    <string name="scanner_not_found">Code nicht gefunden</string>
+    <string name="scanner_not_found_hint">Der Code %1$s ist nicht in der gebündelten Datenbank. Probiere Jay’s Brick Blog.</string>
+    <string name="scanner_scan_again">Weiter scannen</string>
+    <string name="scanner_code">Code: %1$s</string>
+    <string name="scanner_factory">Werk/Region: %1$s</string>
+    <string name="scanner_attribution">Code-Daten: L-Scan (MIT) · Bild online von L-Scan geladen</string>
 </resources>

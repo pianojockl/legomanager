@@ -92,6 +92,33 @@ def create_fixture(cache_dir: Path) -> None:
             ["4000001", "3003", "1", "3003"],
         ],
     )
+    write_csv_gz(
+        cache_dir / "part_mappings.csv.gz",
+        ["part_num", "ext_system", "ext_id", "is_export_id", "is_import_id"],
+        [
+            ["3001", "BL", "3001", "True", "True"],
+            ["3001", "BO", "771344", "True", "True"],
+            ["3001", "LE", "72841", "True", "True"],
+            ["3001", "BS", "ignored", "True", "True"],
+            ["9999", "BL", "filtered-out", "True", "True"],
+        ],
+    )
+    write_csv_gz(
+        cache_dir / "color_mappings.csv.gz",
+        ["id", "ext_system", "ext_id", "ext_descr", "is_export_id", "is_import_id"],
+        [
+            ["1", "BL", "11", '"[""Black""]"', "True", "True"],
+            ["1", "BO", "38", '"[""Black""]"', "True", "True"],
+        ],
+    )
+    write_csv_gz(
+        cache_dir / "set_mappings.csv.gz",
+        ["set_num", "ext_system", "ext_id"],
+        [
+            ["100-1", "BO", "401584"],
+            ["fig-0001", "BO", "612078"],
+        ],
+    )
 
 
 def open_output_database(output_path: Path, temp_dir: Path) -> sqlite3.Connection:
@@ -185,8 +212,35 @@ class BuildCatalogTest(unittest.TestCase):
             [("https://img/a.png",)],
         )
         meta = dict(self.query("SELECT key, value FROM meta"))
-        self.assertEqual(meta["schema_version"], "1")
+        self.assertEqual(meta["schema_version"], "2")
         self.assertEqual(meta["source"], "rebrickable-downloads")
+        self.assertIn("source_updated_at", meta)
+
+    def test_external_mappings_are_filtered_and_sorted(self) -> None:
+        self.assertEqual(
+            self.query(
+                "SELECT part_num, system, external_id FROM part_mappings "
+                "WHERE part_num = '3001' ORDER BY system, external_id"
+            ),
+            [
+                ("3001", "BL", "3001"),
+                ("3001", "BO", "771344"),
+                ("3001", "LE", "72841"),
+            ],
+        )
+        self.assertEqual(
+            self.query(
+                "SELECT color_id, system, external_id FROM color_mappings "
+                "WHERE color_id = 1 ORDER BY system"
+            ),
+            [(1, "BL", "11"), (1, "BO", "38")],
+        )
+        self.assertEqual(
+            self.query(
+                "SELECT set_num, system, external_id FROM set_mappings ORDER BY set_num"
+            ),
+            [("100-1", "BO", "401584")],
+        )
 
     def test_theme_full_name_path(self) -> None:
         self.assertEqual(
@@ -197,6 +251,16 @@ class BuildCatalogTest(unittest.TestCase):
             self.query("SELECT theme_name FROM sets WHERE set_num = '100-1'"),
             [("Space > Classic Space",)],
         )
+
+    def test_appears_in_indexes_exist(self) -> None:
+        indexes = {
+            row[0]
+            for row in self.query(
+                "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'set_parts'"
+            )
+        }
+        self.assertIn("idx_set_parts_part_color", indexes)
+        self.assertNotIn("idx_set_parts_part", indexes)
 
     def test_build_twice_is_byte_identical(self) -> None:
         second_output = self.temp_dir / "out" / "catalog2.db.gz"

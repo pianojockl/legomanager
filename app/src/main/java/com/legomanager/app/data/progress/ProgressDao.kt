@@ -16,6 +16,9 @@ abstract class ProgressDao {
     @Query("SELECT * FROM tracked_sets ORDER BY addedAt DESC")
     abstract suspend fun getAllTrackedSets(): List<TrackedSetEntity>
 
+    @Query("SELECT setNum FROM tracked_sets ORDER BY addedAt DESC")
+    abstract suspend fun getTrackedSetNums(): List<String>
+
     @Query("SELECT * FROM part_progress")
     abstract fun observeAllProgress(): Flow<List<PartProgressEntity>>
 
@@ -48,6 +51,9 @@ abstract class ProgressDao {
 
     @Query("SELECT * FROM category_favorites ORDER BY addedAt DESC")
     abstract suspend fun getAllCategoryFavorites(): List<CategoryFavoriteEntity>
+
+    @Query("SELECT themeId FROM category_favorites ORDER BY addedAt DESC")
+    abstract suspend fun getCategoryFavoriteThemeIds(): List<Int>
 
     @Query("SELECT EXISTS(SELECT 1 FROM category_favorites WHERE themeId = :themeId)")
     abstract fun observeCategoryFavorite(themeId: Int): Flow<Boolean>

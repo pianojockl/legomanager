@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.legomanager.app.data.LegoRepository
+import com.legomanager.app.data.shopping.BrickOwlCartResult
+import com.legomanager.app.data.shopping.ExportResult
 import com.legomanager.app.domain.MissingPart
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -39,6 +41,15 @@ class MissingViewModel(private val repository: LegoRepository) : ViewModel() {
         observeJob?.cancel()
         startObservation()
     }
+
+    suspend fun exportBrickLinkXml(): ExportResult =
+        repository.exportBrickLinkXml(_uiState.value.parts)
+
+    suspend fun exportPickABrickCsv(): ExportResult =
+        repository.exportPickABrickCsv(_uiState.value.parts)
+
+    suspend fun estimateBrickOwl(apiKey: String, country: String): BrickOwlCartResult =
+        repository.estimateBrickOwl(_uiState.value.parts, apiKey, country)
 
     private fun startObservation() {
         _uiState.update { it.copy(loading = true, error = false) }

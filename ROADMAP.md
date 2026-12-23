@@ -797,7 +797,12 @@ Abnahme:
 - [ ] Farbe-Filter „Alle Farben“ funktioniert; häufige Teile bleiben flüssig
       (Limit/Index, `LazyColumn` mit stabilen Keys); Empty States mit
       sinnvollem Button.
-- [ ] Katalog-Schema/Index versioniert, Tests + Smoke-Checks grün, CI grün.
+- [ ] Catalog-Schema/Index versioniert, Tests + Smoke-Checks grün, CI grün.
+
+**Hinweis M7-Umsetzung:** Ein einziger Index
+`idx_set_parts_part_color(part_num, color_id)` deckt auch die Suche über alle
+Farben ab (linker Präfix), spart gegenüber zwei Indizes deutlich
+Kataloggröße.
 
 **Entscheidung für M7:** Scope c) nutzt die bestehenden verfolgten Sets
 (`tracked_sets`/Bookmark, „Meine Sets“); die „Appears in“-Suche bleibt rein

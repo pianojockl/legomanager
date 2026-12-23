@@ -54,6 +54,9 @@ jobs:
       - name: Build catalog
         run: python3 tools/build_catalog.py --cache-dir .catalog-cache --output app/src/main/assets/catalog.db.gz.bin
 
+      - name: Build minifig codes
+        run: python3 tools/build_minifig_codes.py --cache-dir .catalog-cache/minifig-codes --output app/src/main/assets/minifig_codes.json
+
       - name: Python tests
         run: python3 -m unittest discover -s tools/tests -v
 
@@ -71,6 +74,26 @@ jobs:
               assert con.execute("SELECT name FROM sets WHERE set_num='6939-1'").fetchone()[0] == "Saucer Centurion"
               assert con.execute("SELECT COUNT(*) FROM set_parts WHERE set_num='6939-1'").fetchone()[0] > 0
               print("catalog smoke checks passed")
+          PY
+
+      - name: Catalog audit
+        run: python3 tools/audit_catalog.py --catalog app/src/main/assets/catalog.db.gz.bin
+
+      - name: Minifig codes smoke check
+        run: |
+          python3 - <<'PY'
+          import json
+          data = json.load(open("app/src/main/assets/minifig_codes.json", encoding="utf-8"))
+          assert len(data["series"]) >= 5
+          codes = {
+              code["code"]
+              for series in data["series"]
+              for figure in series["minifigures"]
+              for code in figure["codes"]
+          }
+          assert "6472866" in codes
+          assert "6584394" in codes
+          print("minifig code smoke checks passed:", len(codes), "codes")
           PY
 
       - name: Build, test and lint

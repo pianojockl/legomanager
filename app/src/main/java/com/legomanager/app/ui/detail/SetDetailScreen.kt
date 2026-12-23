@@ -81,6 +81,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.legomanager.app.R
 import com.legomanager.app.data.LegoRepository
+import com.legomanager.app.data.PartLinkTargets
 import com.legomanager.app.data.catalog.SetSummary
 import com.legomanager.app.domain.SetPart
 import com.legomanager.app.domain.calculateSetProgress
@@ -95,6 +96,7 @@ fun SetDetailScreen(
     repository: LegoRepository,
     setNum: String,
     onBack: () -> Unit,
+    onAppearsIn: (SetPart) -> Unit,
     viewModel: SetDetailViewModel = viewModel(
         key = setNum,
         factory = SetDetailViewModelFactory(repository, setNum),
@@ -104,12 +106,24 @@ fun SetDetailScreen(
     var showUntrackDialog by remember { mutableStateOf(false) }
     var detailMenuExpanded by remember { mutableStateOf(false) }
     var selectedPart by remember { mutableStateOf<SetPart?>(null) }
+    var partLinks by remember { mutableStateOf<PartLinkTargets?>(null) }
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val elementCopyMessage = stringResource(R.string.element_copy_success)
     val persistErrorMessage = stringResource(R.string.detail_persist_error)
     val reloadActionLabel = stringResource(R.string.action_reload)
     val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(selectedPart) {
+        val part = selectedPart
+        partLinks = if (part == null) {
+            null
+        } else {
+            runCatching {
+                repository.resolvePartLinks(part.partNum, part.colorId, part.elementIds)
+            }.getOrNull()
+        }
+    }
 
     LaunchedEffect(state.persistError) {
         if (state.persistError) {
@@ -158,12 +172,28 @@ fun SetDetailScreen(
                     )
                     Toast.makeText(context, elementCopyMessage, Toast.LENGTH_SHORT).show()
                 },
+                onAppearsIn = {
+                    selectedPart = null
+                    onAppearsIn(part)
+                },
                 onBrickLinkSearch = {
-                    val query = part.elementIds?.substringBefore(',')?.takeIf { it.isNotBlank() }
+                    val query = partLinks?.brickLinkQuery
+                        ?: part.elementIds?.substringBefore(',')?.takeIf { it.isNotBlank() }
                         ?: part.partNum
                     uriHandler.openUri(
                         "https://www.bricklink.com/v2/search.page?q=${Uri.encode(query)}",
                     )
+                },
+                onBrickOwlSearch = {
+                    val query = partLinks?.brickOwlQuery
+                        ?: part.elementIds?.substringBefore(',')?.takeIf { it.isNotBlank() }
+                        ?: part.partNum
+                    uriHandler.openUri(
+                        "https://brickowl.com/search/catalog?query=${Uri.encode(query)}&jump=1",
+                    )
+                },
+                onImproveData = {
+                    uriHandler.openUri("https://rebrickable.com/sets/${Uri.encode(setNum)}/")
                 },
                 onDismiss = { selectedPart = null },
             )
@@ -239,7 +269,25 @@ fun SetDetailScreen(
                             onClick = {
                                 detailMenuExpanded = false
                                 uriHandler.openUri(
-                                    "https://www.lego.com/service/buildinginstructions/",
+                                    "https://www.lego.com/en-us/service/building-instructions/database",
+                                )
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.detail_open_rebrickable)) },
+                            onClick = {
+                                detailMenuExpanded = false
+                                uriHandler.openUri(
+                                    "https://rebrickable.com/sets/${Uri.encode(setNum)}/",
+                                )
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.detail_open_brickset)) },
+                            onClick = {
+                                detailMenuExpanded = false
+                                uriHandler.openUri(
+                                    "https://brickset.com/sets/${Uri.encode(setNum)}",
                                 )
                             },
                         )
@@ -686,7 +734,10 @@ private fun PartRow(
 private fun PartActionsSheet(
     part: SetPart,
     onCopyElementIds: () -> Unit,
+    onAppearsIn: () -> Unit,
     onBrickLinkSearch: () -> Unit,
+    onBrickOwlSearch: () -> Unit,
+    onImproveData: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     Column(
@@ -709,8 +760,17 @@ private fun PartActionsSheet(
                 Text(stringResource(R.string.action_copy_element_ids))
             }
         }
+        TextButton(onClick = onAppearsIn) {
+            Text(stringResource(R.string.appears_action))
+        }
         TextButton(onClick = onBrickLinkSearch) {
             Text(stringResource(R.string.action_bricklink_search))
+        }
+        TextButton(onClick = onBrickOwlSearch) {
+            Text(stringResource(R.string.action_brickowl_search))
+        }
+        TextButton(onClick = onImproveData) {
+            Text(stringResource(R.string.about_improve_data))
         }
         TextButton(onClick = onDismiss) {
             Text(stringResource(R.string.action_close))

@@ -4,14 +4,22 @@ import android.content.Context
 import com.legomanager.app.data.backup.ProgressBackup
 import com.legomanager.app.data.backup.PROGRESS_BACKUP_VERSION
 import com.legomanager.app.data.backup.buildProgressBackup
+import com.legomanager.app.data.minifig.MinifigCodeCatalog
+import com.legomanager.app.data.minifig.MinifigMatch
 import com.legomanager.app.data.catalog.CatalogDatabase
 import com.legomanager.app.data.catalog.CatalogPart
+import com.legomanager.app.data.catalog.PartSearchResult
 import com.legomanager.app.data.catalog.SetSummary
 import com.legomanager.app.data.catalog.ThemeCategory
 import com.legomanager.app.data.progress.CategoryFavoriteEntity
 import com.legomanager.app.data.progress.PartProgressEntity
 import com.legomanager.app.data.progress.ProgressDatabase
 import com.legomanager.app.data.progress.TrackedSetEntity
+import com.legomanager.app.data.shopping.BrickOwlCartResult
+import com.legomanager.app.data.shopping.BrickOwlClient
+import com.legomanager.app.data.shopping.ExportResult
+import com.legomanager.app.data.shopping.PurchaseExports
+import com.legomanager.app.data.shopping.PurchaseLine
 import com.legomanager.app.domain.MissingPart
 import com.legomanager.app.domain.SetDetail
 import com.legomanager.app.domain.TrackedSet
@@ -31,11 +39,17 @@ data class ProgressImportResult(
     val categoryFavorites: Int,
 )
 
+data class PartLinkTargets(
+    val brickLinkQuery: String,
+    val brickOwlQuery: String,
+)
+
 class LegoRepository(context: Context) {
 
     private val appContext = context.applicationContext
     private val catalog = CatalogDatabase.getInstance(appContext)
     private val progressDao = ProgressDatabase.getInstance(appContext).progressDao()
+    private val minifigCodeCatalog = MinifigCodeCatalog.getInstance(appContext)
     private val catalogPartsCache = ConcurrentHashMap<String, List<CatalogPart>>()
 
     private val backupJson = Json {
@@ -55,6 +69,106 @@ class LegoRepository(context: Context) {
     suspend fun getThemeCategories(): List<ThemeCategory> = catalog.getThemeCategories()
 
     suspend fun getThemeSets(themeId: Int): List<SetSummary> = catalog.getThemeSets(themeId)
+
+    suspend fun getCatalogMeta(): Map<String, String> = catalog.getCatalogMeta()
+
+    suspend fun lookupMinifig(rawCode: String): MinifigMatch? =
+        minifigCodeCatalog.lookup(rawCode)
+
+    suspend fun getPartInfo(partNum: String, colorId: Int): CatalogPart? =
+        catalog.getPartInfo(partNum, colorId)
+
+    suspend fun getPartExternalIds(partNum: String): Map<String, List<String>> =
+        catalog.getExternalMappings("part_mappings", "part_num", partNum)
+
+    suspend fun getColorExternalIds(colorId: Int): Map<String, List<String>> =
+        catalog.getExternalMappings("color_mappings", "color_id", colorId.toString())
+
+    suspend fun getSetExternalIds(setNum: String): Map<String, List<String>> =
+        catalog.getExternalMappings("set_mappings", "set_num", setNum)
+
+    suspend fun resolvePartLinks(
+        partNum: String,
+        colorId: Int,
+        elementIds: String?,
+    ): PartLinkTargets {
+        val partIds = catalog.getExternalMappings("part_mappings", "part_num", partNum)
+        val firstElement = elementIds?.split(',')?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+        val brickLink = partIds["BL"]?.firstOrNull() ?: firstElement ?: partNum
+        val brickOwl = partIds["BO"]?.firstOrNull() ?: firstElement ?: partNum
+        return PartLinkTargets(
+            brickLinkQuery = brickLink,
+            brickOwlQuery = brickOwl,
+        )
+    }
+
+    suspend fun findSetsContainingPart(
+        partNum: String,
+        colorId: Int?,
+        themeIds: List<Int>? = null,
+        setNums: List<String>? = null,
+        limit: Int = 200,
+    ): PartSearchResult = catalog.findSetsContainingPart(
+        partNum = partNum,
+        colorId = colorId,
+        themeIds = themeIds,
+        setNums = setNums,
+        limit = limit,
+    )
+
+    suspend fun getTrackedSetNums(): List<String> = progressDao.getTrackedSetNums()
+
+    suspend fun getCategoryFavoriteThemeIds(): List<Int> =
+        progressDao.getCategoryFavoriteThemeIds()
+
+    suspend fun buildPurchaseLines(missing: List<MissingPart>): List<PurchaseLine> =
+        withContext(Dispatchers.IO) {
+            missing.map { part ->
+                val partIds = catalog.getExternalMappings(
+                    "part_mappings",
+                    "part_num",
+                    part.partNum,
+                )
+                val colorIds = catalog.getExternalMappings(
+                    "color_mappings",
+                    "color_id",
+                    part.colorId.toString(),
+                )
+                val info = catalog.getPartInfo(part.partNum, part.colorId)
+                val elementId = info?.elementIds
+                    ?.split(',')
+                    ?.map { it.trim() }
+                    ?.firstOrNull { it.isNotEmpty() }
+                PurchaseLine(
+                    partNum = part.partNum,
+                    colorId = part.colorId,
+                    name = part.name,
+                    colorName = part.colorName,
+                    missingQty = part.missingQty,
+                    elementId = elementId,
+                    brickLinkPartId = partIds["BL"]?.firstOrNull(),
+                    brickLinkColorId = colorIds["BL"]?.firstOrNull(),
+                    legoColorId = colorIds["LE"]?.firstOrNull(),
+                    designId = partIds["LD"]?.firstOrNull() ?: part.partNum,
+                )
+            }
+        }
+
+    suspend fun exportBrickLinkXml(missing: List<MissingPart>): ExportResult =
+        PurchaseExports.buildBrickLinkWantedListXml(buildPurchaseLines(missing))
+
+    suspend fun exportPickABrickCsv(missing: List<MissingPart>): ExportResult =
+        PurchaseExports.buildPickABrickCsv(buildPurchaseLines(missing))
+
+    suspend fun estimateBrickOwl(
+        missing: List<MissingPart>,
+        apiKey: String,
+        country: String,
+    ): BrickOwlCartResult = BrickOwlClient.createCatalogCart(
+        apiKey = apiKey,
+        country = country,
+        lines = buildPurchaseLines(missing),
+    )
 
     fun observeCategoryFavorites(): Flow<Set<Int>> =
         progressDao.observeCategoryFavorites().map { favorites ->

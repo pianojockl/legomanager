@@ -37,6 +37,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,6 +73,7 @@ fun HomeScreen(
     missingCount: Int,
     onNavigateBrowse: () -> Unit,
     onNavigateMissing: () -> Unit,
+    onOpenSettings: () -> Unit,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModelFactory(repository)),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -80,6 +82,13 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     var showAbout by remember { mutableStateOf(false) }
     var menuExpanded by remember { mutableStateOf(false) }
+    var catalogUpdatedAt by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        catalogUpdatedAt = runCatching {
+            repository.getCatalogMeta()["source_updated_at"]
+        }.getOrNull()
+    }
 
     val backupSuccessMessage = stringResource(R.string.backup_export_success)
     val backupErrorMessage = stringResource(R.string.backup_error)
@@ -146,6 +155,34 @@ fun HomeScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 8.dp),
                     )
+                    catalogUpdatedAt?.let { updatedAt ->
+                        Text(
+                            text = stringResource(R.string.about_catalog_data_date, updatedAt),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    TextButton(
+                        onClick = {
+                            uriHandler.openUri("https://rebrickable.com/help/changerequests/")
+                        },
+                    ) {
+                        Text(stringResource(R.string.about_improve_data))
+                    }
+                    TextButton(
+                        onClick = {
+                            uriHandler.openUri("https://library.ldraw.org/tracker")
+                        },
+                    ) {
+                        Text(stringResource(R.string.about_open_ldraw))
+                    }
+                    TextButton(
+                        onClick = {
+                            uriHandler.openUri("https://github.com/le0pard/lego-scanner")
+                        },
+                    ) {
+                        Text(stringResource(R.string.about_open_lscan))
+                    }
                 }
             },
             confirmButton = {
@@ -193,6 +230,13 @@ fun HomeScreen(
                             onClick = {
                                 menuExpanded = false
                                 importLauncher.launch(arrayOf("application/json"))
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.settings_title)) },
+                            onClick = {
+                                menuExpanded = false
+                                onOpenSettings()
                             },
                         )
                         DropdownMenuItem(
