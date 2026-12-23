@@ -456,7 +456,7 @@ private class BarcodeAnalyzer(
 ) : ImageAnalysis.Analyzer {
     private var delivered = false
 
-    @OptIn(ExperimentalGetImage::class)
+    @ExperimentalGetImage
     override fun analyze(imageProxy: ImageProxy) {
         if (delivered) {
             imageProxy.close()
