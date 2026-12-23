@@ -4,10 +4,9 @@ Android-App (Kotlin, Jetpack Compose), mit der alte LEGO-Sets wieder aufgebaut
 werden können: Set suchen → vollständige Teileliste sehen → gefundene Teile
 erfassen → fehlende Teile aggregieren und exportieren.
 
-**Status:** M3 (Fortschritt & Set-Detail). Der Katalog wird beim Erststart
-entpackt, Sets lassen sich suchen, Teile zählen (+/−/✓), Filter nutzen und
-verfolgte Sets mit Fortschritt auf „Meine Sets“ sehen. Fehlende-Teile-
-Aggregation folgt als Nächstes.
+**Status:** M4 (Fehlende Teile & About). Suche, Teilezähler pro Set,
+„Meine Sets“, aggregierte fehlende Teile über mehrere Sets (kopieren/teilen),
+Bottom-Navigation mit Badge und About/Attribution sind umgesetzt.
 
 ## APK herunterladen
 

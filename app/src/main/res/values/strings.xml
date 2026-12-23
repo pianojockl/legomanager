@@ -7,6 +7,9 @@
     <string name="action_retry">Retry</string>
     <string name="action_back">Back</string>
 
+    <string name="tab_sets">Sets</string>
+    <string name="tab_missing">Missing parts</string>
+
     <string name="search_placeholder">Search set number or name…</string>
     <string name="search_clear">Clear search</string>
     <string name="search_in_progress">Searching…</string>
@@ -45,4 +48,25 @@
     <string name="detail_increment">Increase quantity</string>
     <string name="detail_mark_complete">Mark all found</string>
     <string name="detail_mark_unfound">Reset found count</string>
+
+    <string name="missing_header_summary">%1$d missing parts in %2$d positions</string>
+    <string name="missing_tracked_sets">%1$d sets tracked</string>
+    <string name="missing_few">missing</string>
+    <string name="missing_in_sets">Missing in: %1$s</string>
+    <string name="missing_occurrence">%1$s (%2$d×)</string>
+    <string name="missing_copy">Copy list</string>
+    <string name="missing_share">Share list</string>
+    <string name="missing_copied">List copied</string>
+    <string name="missing_clip_label">Missing LEGO parts</string>
+    <string name="missing_share_subject">Missing LEGO parts</string>
+    <string name="missing_empty_no_sets_title">No sets tracked yet</string>
+    <string name="missing_empty_no_sets_hint">Track a set and record found parts to see what is still missing.</string>
+    <string name="missing_go_to_sets">Go to sets</string>
+    <string name="missing_empty_all_complete">All parts of your sets are complete.</string>
+
+    <string name="about_title">About Lego Manager</string>
+    <string name="about_body">Catalog data: Rebrickable (https://rebrickable.com). Not an official LEGO product.</string>
+    <string name="about_catalog_version">Catalog schema: version %1$d</string>
+    <string name="about_open_rebrickable">Open Rebrickable</string>
+    <string name="about_close">Close</string>
 </resources>

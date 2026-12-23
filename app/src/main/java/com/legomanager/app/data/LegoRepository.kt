@@ -7,8 +7,10 @@ import com.legomanager.app.data.catalog.SetSummary
 import com.legomanager.app.data.progress.PartProgressEntity
 import com.legomanager.app.data.progress.ProgressDatabase
 import com.legomanager.app.data.progress.TrackedSetEntity
+import com.legomanager.app.domain.MissingPart
 import com.legomanager.app.domain.SetDetail
 import com.legomanager.app.domain.TrackedSet
+import com.legomanager.app.domain.aggregateMissing
 import com.legomanager.app.domain.applyFoundCounts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -82,6 +84,32 @@ class LegoRepository(context: Context) {
             progressDao.untrackSet(setNum)
         }
     }
+
+    fun observeTrackedSetCount(): Flow<Int> =
+        progressDao.observeTrackedSets().map { it.size }
+
+    fun observeMissingParts(): Flow<List<MissingPart>> =
+        combine(
+            progressDao.observeTrackedSets(),
+            progressDao.observeAllProgress(),
+        ) { trackedSets, progress ->
+            trackedSets to progress
+        }.map { (trackedSets, progress) ->
+            withContext(Dispatchers.IO) {
+                val progressBySet = progress.groupBy { it.setNum }
+                val setsWithParts = trackedSets.mapNotNull { tracked ->
+                    val set = catalog.getSet(tracked.setNum) ?: return@mapNotNull null
+                    val parts = applyFoundCounts(
+                        parts = getCatalogParts(tracked.setNum),
+                        progress = progressBySet[tracked.setNum]
+                            .orEmpty()
+                            .associate { (it.partNum to it.colorId) to it.foundQty },
+                    )
+                    set to parts
+                }
+                aggregateMissing(setsWithParts)
+            }
+        }
 
     fun observeTrackedSets(): Flow<List<TrackedSet>> =
         combine(

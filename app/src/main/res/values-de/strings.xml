@@ -7,6 +7,9 @@
     <string name="action_retry">Erneut versuchen</string>
     <string name="action_back">Zurück</string>
 
+    <string name="tab_sets">Sets</string>
+    <string name="tab_missing">Fehlende Teile</string>
+
     <string name="search_placeholder">Set-Nummer oder Name suchen …</string>
     <string name="search_clear">Suche löschen</string>
     <string name="search_in_progress">Suche läuft …</string>
@@ -45,4 +48,25 @@
     <string name="detail_increment">Menge erhöhen</string>
     <string name="detail_mark_complete">Als vollständig markieren</string>
     <string name="detail_mark_unfound">Gefundene Menge zurücksetzen</string>
+
+    <string name="missing_header_summary">%1$d fehlende Teile in %2$d Positionen</string>
+    <string name="missing_tracked_sets">%1$d Sets verfolgt</string>
+    <string name="missing_few">fehlt</string>
+    <string name="missing_in_sets">Fehlt in: %1$s</string>
+    <string name="missing_occurrence">%1$s (%2$d×)</string>
+    <string name="missing_copy">Liste kopieren</string>
+    <string name="missing_share">Liste teilen</string>
+    <string name="missing_copied">Liste kopiert</string>
+    <string name="missing_clip_label">Fehlende LEGO-Teile</string>
+    <string name="missing_share_subject">Fehlende LEGO-Teile</string>
+    <string name="missing_empty_no_sets_title">Noch keine Sets verfolgt</string>
+    <string name="missing_empty_no_sets_hint">Verfolge ein Set und erfasse gefundene Teile, um zu sehen, was noch fehlt.</string>
+    <string name="missing_go_to_sets">Zu den Sets</string>
+    <string name="missing_empty_all_complete">Alle Teile deiner Sets sind vollständig.</string>
+
+    <string name="about_title">Über Lego Manager</string>
+    <string name="about_body">Katalogdaten: Rebrickable (https://rebrickable.com). Kein offizielles LEGO-Produkt.</string>
+    <string name="about_catalog_version">Katalogschema: Version %1$d</string>
+    <string name="about_open_rebrickable">Rebrickable öffnen</string>
+    <string name="about_close">Schließen</string>
 </resources>

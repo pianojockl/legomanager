@@ -13,7 +13,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -22,12 +24,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -36,6 +43,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.legomanager.app.R
 import com.legomanager.app.data.LegoRepository
+import com.legomanager.app.data.catalog.CatalogDatabase
+import com.legomanager.app.ui.components.LegoBottomBar
+import com.legomanager.app.ui.components.MainTab
 import com.legomanager.app.ui.components.SetCard
 import com.legomanager.app.ui.components.TrackedSetCard
 
@@ -44,18 +54,79 @@ import com.legomanager.app.ui.components.TrackedSetCard
 fun HomeScreen(
     repository: LegoRepository,
     onSetClick: (String) -> Unit,
+    missingCount: Int,
+    onNavigateMissing: () -> Unit,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModelFactory(repository)),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val uriHandler = LocalUriHandler.current
+    var showAbout by remember { mutableStateOf(false) }
+
+    if (showAbout) {
+        AlertDialog(
+            onDismissRequest = { showAbout = false },
+            title = { Text(stringResource(R.string.about_title)) },
+            text = {
+                Column {
+                    Text(
+                        text = stringResource(R.string.about_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.about_catalog_version,
+                            CatalogDatabase.CATALOG_SCHEMA_VERSION,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showAbout = false
+                        uriHandler.openUri("https://rebrickable.com")
+                    },
+                ) {
+                    Text(stringResource(R.string.about_open_rebrickable))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAbout = false }) {
+                    Text(stringResource(R.string.about_close))
+                }
+            },
+        )
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
+                actions = {
+                    IconButton(onClick = { showAbout = true }) {
+                        Icon(
+                            imageVector = Icons.Filled.Info,
+                            contentDescription = stringResource(R.string.about_title),
+                        )
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     titleContentColor = MaterialTheme.colorScheme.onPrimary,
+                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
+            )
+        },
+        bottomBar = {
+            LegoBottomBar(
+                selected = MainTab.SETS,
+                missingCount = missingCount,
+                onSelect = { tab ->
+                    if (tab == MainTab.MISSING) onNavigateMissing()
+                },
             )
         },
     ) { innerPadding ->
