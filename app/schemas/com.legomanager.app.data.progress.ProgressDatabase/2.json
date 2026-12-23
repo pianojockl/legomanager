@@ -1,0 +1,105 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 2,
+    "identityHash": "2a0f0d1039a74eae175a88e4a9213c6e",
+    "entities": [
+      {
+        "tableName": "tracked_sets",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`setNum` TEXT NOT NULL, `addedAt` INTEGER NOT NULL, PRIMARY KEY(`setNum`))",
+        "fields": [
+          {
+            "fieldPath": "setNum",
+            "columnName": "setNum",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "addedAt",
+            "columnName": "addedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "setNum"
+          ]
+        }
+      },
+      {
+        "tableName": "part_progress",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`setNum` TEXT NOT NULL, `partNum` TEXT NOT NULL, `colorId` INTEGER NOT NULL, `foundQty` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`setNum`, `partNum`, `colorId`))",
+        "fields": [
+          {
+            "fieldPath": "setNum",
+            "columnName": "setNum",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "partNum",
+            "columnName": "partNum",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "colorId",
+            "columnName": "colorId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "foundQty",
+            "columnName": "foundQty",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updatedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "setNum",
+            "partNum",
+            "colorId"
+          ]
+        }
+      },
+      {
+        "tableName": "category_favorites",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`themeId` INTEGER NOT NULL, `addedAt` INTEGER NOT NULL, PRIMARY KEY(`themeId`))",
+        "fields": [
+          {
+            "fieldPath": "themeId",
+            "columnName": "themeId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "addedAt",
+            "columnName": "addedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "themeId"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '2a0f0d1039a74eae175a88e4a9213c6e')"
+    ]
+  }
+}
