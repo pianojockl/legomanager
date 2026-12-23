@@ -58,7 +58,7 @@ schöne, offline-first Android-App (Kotlin/Compose, Material 3).
 |---|---|
 | Doku | `PLAN.md`, `ROADMAP.md`, `docs/analyse-apk.md`, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md` |
 | Katalogpipeline | `tools/build_catalog.py` + 8 Unit-Tests, deterministisch, echte Daten 13,88 MiB (29.001 Sets, 1.261.142 Teilezeilen) |
-| App (MVP komplett) | Suche, „Meine Sets“, Set-Detail mit +/−/✓-Zählern, Filter, Bookmark, aggregierte „Fehlende Teile“ mit Kopieren/Teilen, About, Hell/Dunkel, Deutsch/Englisch |
+| App (MVP komplett) | Suche, „Meine Sets“, Set-Detail mit +/−/✓-Zählern, Filter, Bookmark, aggregierte „Fehlende Teile“ mit Kopieren/Teilen, chronologischer Set-Browser (Kategorien), Minifig-Scanner (WebView), About, Hell/Dunkel, Deutsch/Englisch |
 | Persistenz | Room `progress.db` (getrennt vom gebundelten Katalog `catalog.db.gz.bin`) |
 | CI | Katalog-Build, Python-Tests, Smoke-Checks, `assembleRelease testDebugUnitTest lintDebug`, Minify + Mapping, Rolling-Release `latest` |
 
@@ -90,6 +90,45 @@ gefunden; die ersten fünf sind bereits behoben (Commit „code review fixes“)
 | 9 | `ProgressDatabase` exportiert kein Schema; Migrationen sind bei Version 2 blind | ⏳ M5: `exportSchema = true` + Schema-Verzeichnis + Migration-Test |
 | 10 | Coil nutzt Default-Caches; bei sehr langen Listen keine explizite Cache-Größe/Fehler-Placeholder-Politik | ⏳ M6: eigenen `ImageLoader` mit definierten Limits konfigurieren |
 | 11 | Beobachtungs-Flows laden bei jedem Klick alle verfolgten Sets neu (durch Katalog-Cache abgefedert) | ⏳ M6: feinkörnigeres Update/Debounce messen, nur optimieren wenn nötig |
+
+---
+
+## 1.2 Neue Features 2026-12-23: Set-Browser & Minifig-Scanner
+
+**Set-Browser (Tab „Stöbern“):**
+- Neue Route `browse` mit Kategorienliste aus dem Katalog (`ThemeCategory`):
+  direkte Rebrickable-Subthemes (z. B. Blacktron I/II, M:Tron, Pirates I),
+  **chronologisch nach frühestem Erscheinungsjahr** sortiert, dann Name.
+- Kategoriesuche (Tokens AND über Name/`full_name`), Jahr-Badge,
+  `full_name`-Pfad, Jahrspanne und Set-Anzahl pro Karte.
+- Route `browse/{themeId}` zeigt die Sets der Kategorie aufsteigend nach Jahr
+  (dann Name), mit den bekannten Set-Karten inkl. Fortschritt bei verfolgten
+  Sets; Klick führt ins Set-Detail.
+- Queries: `CatalogDatabase.getThemeCategories()` / `getThemeSets()`;
+  lokal gegen den echten Katalog geprüft (493 Kategorien, Blacktron I 1987,
+  Blacktron II 1991, M:Tron 1990, Pirates I 1989 …).
+
+**Minifig-Scanner (Jay’s Brick Blog):**
+- Route `scanner`, erreichbar über QR-Icon im Browser-TopAppBar und
+  Scanner-Karte oben in der Kategorienliste.
+- In-App-`WebView` auf
+  `https://jaysbrickblog.com/minifig-scanner/` mit JS/DOM-Storage;
+  Kamera wird nur für `RESOURCE_VIDEO_CAPTURE` freigegeben
+  (`CAMERA`-Permission, `uses-feature camera required=false`).
+- Browser-Fallback über „Im Browser öffnen“; WebView-Back-Handling für
+  Web-History. Attribution in Scanner-Hinweis, About und
+  `THIRD_PARTY_NOTICES.md`.
+
+**Bewusste Grenze:** Das Code-Mapping der Blind-Boxen liegt in der Web-App
+von Jay’s Brick Blog (keine offene API/Datendatei). Der Scanner läuft daher
+als eingebettete Web-App online; ein nativer Offline-Scanner wäre nur mit
+einer geklärten Mapping-Datenquelle/-Lizenz sinnvoll (M6-Option).
+
+### Offene Follow-ups aus 1.2
+- [ ] Nutzer-Feedback vom Gerät: WebView-Kamera-Freigabe funktioniert auf
+      Zielgerät (ansonsten Browser-Fallback nutzen und WebView-Debugging).
+- [ ] Optional M6: nativer Scanner (ML Kit + eigene Mapping-Tabelle), nur
+      wenn Codes/Datenquelle und Lizenz geklärt sind.
 
 ---
 
@@ -486,6 +525,10 @@ Abnahme: je Feature grüne CI + kurzer Nutzertest; Backup rundum
 ### M6 — Optional / langfristig
 
 - „Appears in“: in welchen verfolgten Sets ein Teil vorkommt (lokale Query).
+- Set-Browser-Verfeinerung: optional Kategorien nach Jahrzehnten gruppieren
+  oder Geschwister-Kategorien (Blacktron I/II) unter einem Sammelbegriff.
+- Nativer Minifig-Scanner (ML Kit + eigene Mapping-Tabelle) — nur mit
+  geklärter Datenquelle/Lizenz; bis dahin WebView von Jay’s Brick Blog.
 - Review-Nacharbeiten (Abschnitt 1.1): eigenen `ImageLoader` mit definierten
   Speicher-/Disk-Cache-Limits; Beobachtungs-Flows nur messbar optimieren,
   wenn Listen spürbar ruckeln.
