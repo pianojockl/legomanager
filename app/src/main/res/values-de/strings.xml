@@ -1,6 +1,24 @@
 <resources>
     <string name="app_name">Lego Manager</string>
 
-    <string name="placeholder_title">Katalog kommt bald</string>
-    <string name="placeholder_body">Set-Suche, Teilelisten und die Verwaltung fehlender Teile folgen in den nächsten Iterationen.</string>
+    <string name="catalog_preparing">Katalog wird vorbereitet …</string>
+    <string name="catalog_preparing_hint">Einmaliges Entpacken. Das kann einen Moment dauern.</string>
+    <string name="catalog_error_title">Katalog konnte nicht vorbereitet werden</string>
+    <string name="action_retry">Erneut versuchen</string>
+    <string name="action_back">Zurück</string>
+
+    <string name="search_placeholder">Set-Nummer oder Name suchen …</string>
+    <string name="search_clear">Suche löschen</string>
+    <string name="search_in_progress">Suche läuft …</string>
+    <string name="search_error">Suche fehlgeschlagen. Bitte erneut versuchen.</string>
+
+    <string name="home_my_sets">Meine Sets</string>
+    <string name="home_empty_hint">Suche nach einer Set-Nummer (z. B. 6939-1) oder einem Namen.</string>
+    <string name="home_no_results">Keine Sets gefunden</string>
+
+    <string name="set_parts_count">%1$d Teile</string>
+    <string name="set_image_description">Bild von %1$s</string>
+    <string name="set_not_found">Set nicht gefunden</string>
+    <string name="set_detail_placeholder_title">Teileliste folgt bald</string>
+    <string name="set_detail_placeholder_body">Teileliste und Fortschrittsverwaltung folgen in der nächsten Version.</string>
 </resources>

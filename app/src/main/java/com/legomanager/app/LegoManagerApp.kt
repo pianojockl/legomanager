@@ -1,69 +1,48 @@
 package com.legomanager.app
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import android.net.Uri
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.legomanager.app.data.LegoRepository
+import com.legomanager.app.ui.StartCatalogGate
+import com.legomanager.app.ui.detail.SetDetailPlaceholderScreen
+import com.legomanager.app.ui.home.HomeScreen
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LegoManagerApp() {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-            )
-        },
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-            contentAlignment = Alignment.Center,
+fun LegoManagerApp(repository: LegoRepository) {
+    StartCatalogGate(repository) {
+        val navController = rememberNavController()
+        NavHost(
+            navController = navController,
+            startDestination = ROUTE_HOME,
         ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Extension,
-                    contentDescription = null,
-                    modifier = Modifier.size(72.dp),
-                    tint = MaterialTheme.colorScheme.primary,
+            composable(ROUTE_HOME) {
+                HomeScreen(
+                    repository = repository,
+                    onSetClick = { setNum ->
+                        navController.navigate("set/${Uri.encode(setNum)}")
+                    },
                 )
-                Text(
-                    text = stringResource(R.string.placeholder_title),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                Text(
-                    text = stringResource(R.string.placeholder_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            }
+            composable(
+                route = ROUTE_SET_DETAIL,
+                arguments = listOf(navArgument(ARG_SET_NUM) { type = NavType.StringType }),
+            ) { backStackEntry ->
+                val rawSetNum = backStackEntry.arguments?.getString(ARG_SET_NUM).orEmpty()
+                SetDetailPlaceholderScreen(
+                    repository = repository,
+                    rawSetNum = rawSetNum,
+                    onBack = { navController.popBackStack() },
                 )
             }
         }
     }
 }
+
+private const val ROUTE_HOME = "home"
+private const val ARG_SET_NUM = "setNum"
+private const val ROUTE_SET_DETAIL = "set/{$ARG_SET_NUM}"
