@@ -63,25 +63,26 @@ fun MissingPartsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val totalMissing = state.parts.sumOf { it.missingQty }
+    val clipLabel = stringResource(R.string.missing_clip_label)
+    val copiedMessage = stringResource(R.string.missing_copied)
+    val shareSubject = stringResource(R.string.missing_share_subject)
+    val shareTitle = stringResource(R.string.missing_share)
 
     fun copyList() {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(
-            ClipData.newPlainText(
-                context.getString(R.string.missing_clip_label),
-                missingAsText(state.parts),
-            ),
+            ClipData.newPlainText(clipLabel, missingAsText(state.parts)),
         )
-        Toast.makeText(context, R.string.missing_copied, Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, copiedMessage, Toast.LENGTH_SHORT).show()
     }
 
     fun shareList() {
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.missing_share_subject))
+            putExtra(Intent.EXTRA_SUBJECT, shareSubject)
             putExtra(Intent.EXTRA_TEXT, missingAsText(state.parts))
         }
-        context.startActivity(Intent.createChooser(intent, context.getString(R.string.missing_share)))
+        context.startActivity(Intent.createChooser(intent, shareTitle))
     }
 
     Scaffold(
@@ -221,13 +222,9 @@ private fun MissingSummaryCard(
 
 @Composable
 private fun MissingPartRow(part: MissingPart) {
-    val context = LocalContext.current
+    val occurrenceTemplate = stringResource(R.string.missing_occurrence)
     val occurrenceText = part.occurrences.joinToString(", ") { occurrence ->
-        context.getString(
-            R.string.missing_occurrence,
-            occurrence.setNum,
-            occurrence.missingQty,
-        )
+        String.format(occurrenceTemplate, occurrence.setNum, occurrence.missingQty)
     }
     Column(
         modifier = Modifier
