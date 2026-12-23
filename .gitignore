@@ -1,0 +1,19 @@
+# Build / IDE
+.gradle/
+build/
+**/build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Generated catalog (built by tools/build_catalog.py / CI)
+app/src/main/assets/catalog.db.gz
+.catalog-cache/
+tools/__pycache__/
+*.pyc
+
+# Local reference material (not part of the app)
+_vorbild/
