@@ -64,8 +64,10 @@ schöne, offline-first Android-App (Kotlin/Compose, Material 3).
 
 Toolchain (bereits in PLAN.md verankert, an `photoz`/`giteahub` angeglichen):
 AGP 9.5.3 (integriertes Kotlin, **kein** `org.jetbrains.kotlin.android`),
-Kotlin 2.2.10, KSP 2.2.10-2.0.2, Compose BOM 2026.12.00, compileSdk 37.2,
-targetSdk 37, minSdk 26, Room 2.8.5, Coil 3.7.0, JVM 17, CI mit Temurin 21.
+Kotlin 2.5.0 über das Compose-Plugin (hebt die Built-in-KGP-Version an, weil
+Coil 3.7.0 `kotlin-stdlib` 2.5.0 verlangt), KSP 2.3.16, Compose BOM
+2026.12.00, compileSdk 37.2, targetSdk 37, minSdk 26, Room 2.8.5,
+Coil 3.7.0, JVM 17, CI mit Temurin 21.
 
 ---
 
@@ -325,7 +327,7 @@ Aufgaben:
    `python3 -m unittest discover -s tools/tests -v` muss grün sein.
 2. Gradle-Projekt: `settings.gradle.kts`, root `build.gradle.kts`
    (`com.android.application` 9.5.3, `org.jetbrains.kotlin.plugin.compose`
-   2.2.10, KSP 2.2.10-2.0.2, alle `apply false`), `gradle.properties`,
+   2.5.0, KSP 2.3.16, alle `apply false`), `gradle.properties`,
    `gradle/libs.versions.toml` (Vorbild: photoz), `app/build.gradle.kts`
    (namespace `com.legomanager.app`, minSdk 26, target 37, compileSdk 37 mit
    `minorApiLevel = 2`, JVM 17, `buildConfig = true`, Release-Minify +

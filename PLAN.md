@@ -76,8 +76,11 @@ Der Workflow liegt als Standard-GitHub-Actions-Workflow unter
   - Gradle Wrapper: **9.9.3**
   - Android Gradle Plugin: **9.5.3** (mit integriertem Kotlin; kein separates
     `org.jetbrains.kotlin.android`-Plugin anwenden)
-  - Kotlin (Compose-Compiler-Plugin): **2.2.10**
-  - KSP: **2.2.10-2.0.2**
+  - Kotlin (Compose-Compiler-Plugin): **2.5.0** — hebt über die
+    Root-`plugins`-Zeile die Built-in-KGP-Version von AGP 9.5 an; nötig, weil
+    Coil 3.7.0 `kotlin-stdlib` 2.5.0 verlangt (KGP 2.2.10 kann deren Metadaten
+    nicht lesen)
+  - KSP: **2.3.16** (KSP-2.3-Linie, unabhängig von der Kotlin-Version)
   - Compose BOM: **2026.12.00** (benötigt mindestens API 37.1, daher
     `compileSdk = 37.2`); `material3`, `material-icons-extended`,
     `ui-tooling-preview`, `debugImplementation ui-tooling`
@@ -279,8 +282,8 @@ Bild/Element-ID speichern); erst dann über weitere Normalisierung nachdenken.
 
 **Root `build.gradle.kts`**
 - Plugins mit `apply false` (analog `photoz`): `com.android.application` 9.5.3,
-  `org.jetbrains.kotlin.plugin.compose` 2.2.10,
-  `com.google.devtools.ksp` 2.2.10-2.0.2.
+  `org.jetbrains.kotlin.plugin.compose` 2.5.0,
+  `com.google.devtools.ksp` 2.3.16.
   Kein `org.jetbrains.kotlin.android` (AGP 9 bringt Kotlin integriert mit).
 
 **`gradle.properties`**

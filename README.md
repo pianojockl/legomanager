@@ -47,7 +47,7 @@ python3 tools/build_catalog.py \
   --output app/src/main/assets/catalog.db.gz
 ```
 
-Toolchain: AGP 9.5.3, Kotlin 2.2.10, KSP 2.2.10-2.0.2, Compose BOM
+Toolchain: AGP 9.5.3, Kotlin 2.5.0, KSP 2.3.16, Compose BOM
 2026.12.00, Room 2.8.5, Coil 3.7.0, `minSdk = 26`,
 `compileSdk = 37.2` / `targetSdk = 37`.
 
