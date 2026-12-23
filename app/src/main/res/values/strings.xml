@@ -22,6 +22,15 @@
     <string name="home_tracked_complete">Complete</string>
     <string name="home_tracked_missing">%1$d parts missing</string>
     <string name="home_progress_percent">%1$d %%</string>
+    <string name="home_tracked_error">Your sets could not be loaded.</string>
+
+    <string name="sort_title">Sort</string>
+    <string name="sort_added">Recently added</string>
+    <string name="sort_year">Year (newest first)</string>
+    <string name="sort_progress">Progress (most first)</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_quantity">Quantity (most first)</string>
+    <string name="sort_color">Color</string>
 
     <string name="set_parts_count">%1$d parts</string>
     <string name="set_image_description">Image of %1$s</string>
@@ -49,6 +58,15 @@
     <string name="detail_increment">Increase quantity</string>
     <string name="detail_mark_complete">Mark all found</string>
     <string name="detail_mark_unfound">Reset found count</string>
+    <string name="detail_open_instructions">Open LEGO building instructions</string>
+    <string name="detail_persist_error">Progress could not be saved.</string>
+    <string name="action_reload">Reload</string>
+
+    <string name="part_actions_title">Part actions</string>
+    <string name="action_copy_element_ids">Copy element ID</string>
+    <string name="action_bricklink_search">Search on BrickLink</string>
+    <string name="action_close">Close</string>
+    <string name="element_copy_success">Element ID copied</string>
 
     <string name="missing_header_summary">%1$d missing parts in %2$d positions</string>
     <string name="missing_tracked_sets">%1$d sets tracked</string>
@@ -60,6 +78,8 @@
     <string name="missing_copied">List copied</string>
     <string name="missing_clip_label">Missing LEGO parts</string>
     <string name="missing_share_subject">Missing LEGO parts</string>
+    <string name="missing_text_header">Missing LEGO parts</string>
+    <string name="missing_text_pieces">pieces</string>
     <string name="missing_empty_no_sets_title">No sets tracked yet</string>
     <string name="missing_load_error">Missing parts could not be loaded.</string>    <string name="missing_empty_no_sets_hint">Track a set and record found parts to see what is still missing.</string>
     <string name="missing_go_to_sets">Go to sets</string>
@@ -78,6 +98,16 @@
     <string name="browse_year_unknown">n/a</string>
     <string name="browse_category_set_count">%1$d sets</string>
     <string name="browse_scanner_hint">Scan blind box codes with Jay’s Brick Blog.</string>
+
+    <string name="category_favorite">Add category to favorites</string>
+    <string name="category_unfavorite">Remove category from favorites</string>
+
+    <string name="menu_title">Menu</string>
+    <string name="backup_export">Export progress</string>
+    <string name="backup_import">Import progress</string>
+    <string name="backup_export_success">Progress exported</string>
+    <string name="backup_import_success">Progress imported</string>
+    <string name="backup_error">Backup failed. Please try again.</string>
 
     <string name="scanner_title">Minifig scanner</string>
     <string name="scanner_permission_title">Camera access required</string>

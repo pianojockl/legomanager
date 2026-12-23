@@ -65,6 +65,8 @@ fun MissingPartsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val totalMissing = state.parts.sumOf { it.missingQty }
+    val missingTextHeader = stringResource(R.string.missing_text_header)
+    val missingTextPieces = stringResource(R.string.missing_text_pieces)
     val clipLabel = stringResource(R.string.missing_clip_label)
     val copiedMessage = stringResource(R.string.missing_copied)
     val shareSubject = stringResource(R.string.missing_share_subject)
@@ -73,7 +75,14 @@ fun MissingPartsScreen(
     fun copyList() {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(
-            ClipData.newPlainText(clipLabel, missingAsText(state.parts)),
+            ClipData.newPlainText(
+                clipLabel,
+                missingAsText(
+                    missing = state.parts,
+                    headerPrefix = missingTextHeader,
+                    piecesWord = missingTextPieces,
+                ),
+            ),
         )
         Toast.makeText(context, copiedMessage, Toast.LENGTH_SHORT).show()
     }
@@ -82,7 +91,14 @@ fun MissingPartsScreen(
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_SUBJECT, shareSubject)
-            putExtra(Intent.EXTRA_TEXT, missingAsText(state.parts))
+            putExtra(
+                Intent.EXTRA_TEXT,
+                missingAsText(
+                    missing = state.parts,
+                    headerPrefix = missingTextHeader,
+                    piecesWord = missingTextPieces,
+                ),
+            )
         }
         context.startActivity(Intent.createChooser(intent, shareTitle))
     }

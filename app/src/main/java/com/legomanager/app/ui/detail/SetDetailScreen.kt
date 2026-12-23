@@ -1,5 +1,12 @@
 package com.legomanager.app.ui.detail
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +30,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.AlertDialog
@@ -31,6 +40,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -38,12 +49,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,7 +69,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -70,7 +89,7 @@ import com.legomanager.app.ui.components.SetImage
 import com.legomanager.app.ui.theme.successColor
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun SetDetailScreen(
     repository: LegoRepository,
@@ -83,6 +102,24 @@ fun SetDetailScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showUntrackDialog by remember { mutableStateOf(false) }
+    var detailMenuExpanded by remember { mutableStateOf(false) }
+    var selectedPart by remember { mutableStateOf<SetPart?>(null) }
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val elementCopyMessage = stringResource(R.string.element_copy_success)
+    val persistErrorMessage = stringResource(R.string.detail_persist_error)
+    val reloadActionLabel = stringResource(R.string.action_reload)
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(state.persistError) {
+        if (state.persistError) {
+            val result = snackbarHostState.showSnackbar(
+                message = persistErrorMessage,
+                actionLabel = reloadActionLabel,
+            )
+            viewModel.resolvePersistError(retry = result == SnackbarResult.ActionPerformed)
+        }
+    }
 
     if (showUntrackDialog) {
         AlertDialog(
@@ -107,7 +144,34 @@ fun SetDetailScreen(
         )
     }
 
+    selectedPart?.let { part ->
+        ModalBottomSheet(
+            onDismissRequest = { selectedPart = null },
+            sheetState = rememberModalBottomSheetState(),
+        ) {
+            PartActionsSheet(
+                part = part,
+                onCopyElementIds = {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(
+                        ClipData.newPlainText(part.partNum, part.elementIds.orEmpty()),
+                    )
+                    Toast.makeText(context, elementCopyMessage, Toast.LENGTH_SHORT).show()
+                },
+                onBrickLinkSearch = {
+                    val query = part.elementIds?.substringBefore(',')?.takeIf { it.isNotBlank() }
+                        ?: part.partNum
+                    uriHandler.openUri(
+                        "https://www.bricklink.com/v2/search.page?q=${Uri.encode(query)}",
+                    )
+                },
+                onDismiss = { selectedPart = null },
+            )
+        }
+    }
+
     Scaffold(
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -160,6 +224,26 @@ fun SetDetailScreen(
                             ),
                         )
                     }
+                    IconButton(onClick = { detailMenuExpanded = true }) {
+                        Icon(
+                            imageVector = Icons.Filled.MoreVert,
+                            contentDescription = stringResource(R.string.menu_title),
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = detailMenuExpanded,
+                        onDismissRequest = { detailMenuExpanded = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.detail_open_instructions)) },
+                            onClick = {
+                                detailMenuExpanded = false
+                                uriHandler.openUri(
+                                    "https://www.lego.com/service/buildinginstructions/",
+                                )
+                            },
+                        )
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primary,
@@ -194,9 +278,12 @@ fun SetDetailScreen(
             state.set != null -> SetDetailContent(
                 state = state,
                 onFilterChange = viewModel::setFilter,
+                onSortChange = viewModel::setSort,
                 onIncrement = viewModel::increment,
+                onIncrementByTen = viewModel::incrementByTen,
                 onDecrement = viewModel::decrement,
                 onToggleComplete = viewModel::toggleComplete,
+                onPartLongClick = { selectedPart = it },
                 modifier = Modifier.padding(innerPadding),
             )
         }
@@ -207,9 +294,12 @@ fun SetDetailScreen(
 private fun SetDetailContent(
     state: SetDetailUiState,
     onFilterChange: (PartFilter) -> Unit,
+    onSortChange: (PartSort) -> Unit,
     onIncrement: (SetPart) -> Unit,
+    onIncrementByTen: (SetPart) -> Unit,
     onDecrement: (SetPart) -> Unit,
     onToggleComplete: (SetPart) -> Unit,
+    onPartLongClick: (SetPart) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val set = state.set ?: return
@@ -220,11 +310,24 @@ private fun SetDetailContent(
     val progress = calculateSetProgress(totalRequired, totalFound)
     val completeCount = parts.count { it.complete }
 
-    val filteredParts = remember(parts, state.filter) {
-        when (state.filter) {
+    val filteredParts = remember(parts, state.filter, state.sort) {
+        val filtered = when (state.filter) {
             PartFilter.ALL -> parts
             PartFilter.MISSING -> parts.filter { !it.complete }
             PartFilter.COMPLETE -> parts.filter { it.complete }
+        }
+        when (state.sort) {
+            PartSort.NAME -> filtered
+            PartSort.QUANTITY -> filtered.sortedWith(
+                compareByDescending<SetPart> { it.required }.thenByDescending { it.found }
+                    .thenBy { it.name.lowercase() },
+            )
+
+            PartSort.COLOR -> filtered.sortedWith(
+                compareBy<SetPart> { it.colorName.lowercase() }
+                    .thenBy { it.name.lowercase() }
+                    .thenBy { it.partNum },
+            )
         }
     }
 
@@ -245,6 +348,8 @@ private fun SetDetailContent(
             FilterSection(
                 selected = state.filter,
                 onSelect = onFilterChange,
+                selectedSort = state.sort,
+                onSortSelect = onSortChange,
                 completeCount = completeCount,
                 totalPositions = parts.size,
             )
@@ -271,8 +376,10 @@ private fun SetDetailContent(
                     PartRow(
                         part = part,
                         onIncrement = { onIncrement(part) },
+                        onIncrementByTen = { onIncrementByTen(part) },
                         onDecrement = { onDecrement(part) },
                         onToggleComplete = { onToggleComplete(part) },
+                        onLongClick = { onPartLongClick(part) },
                     )
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 16.dp),
@@ -372,31 +479,68 @@ private fun DetailHeader(
 private fun FilterSection(
     selected: PartFilter,
     onSelect: (PartFilter) -> Unit,
+    selectedSort: PartSort,
+    onSortSelect: (PartSort) -> Unit,
     completeCount: Int,
     totalPositions: Int,
 ) {
+    var sortMenuExpanded by remember { mutableStateOf(false) }
     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            FilterChip(
-                selected = selected == PartFilter.ALL,
-                onClick = { onSelect(PartFilter.ALL) },
-                label = { Text(stringResource(R.string.detail_filter_all)) },
-            )
-            FilterChip(
-                selected = selected == PartFilter.MISSING,
-                onClick = { onSelect(PartFilter.MISSING) },
-                label = { Text(stringResource(R.string.detail_filter_missing)) },
-            )
-            FilterChip(
-                selected = selected == PartFilter.COMPLETE,
-                onClick = { onSelect(PartFilter.COMPLETE) },
-                label = { Text(stringResource(R.string.detail_filter_complete)) },
-            )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilterChip(
+                    selected = selected == PartFilter.ALL,
+                    onClick = { onSelect(PartFilter.ALL) },
+                    label = { Text(stringResource(R.string.detail_filter_all)) },
+                )
+                FilterChip(
+                    selected = selected == PartFilter.MISSING,
+                    onClick = { onSelect(PartFilter.MISSING) },
+                    label = { Text(stringResource(R.string.detail_filter_missing)) },
+                )
+                FilterChip(
+                    selected = selected == PartFilter.COMPLETE,
+                    onClick = { onSelect(PartFilter.COMPLETE) },
+                    label = { Text(stringResource(R.string.detail_filter_complete)) },
+                )
+            }
+            IconButton(onClick = { sortMenuExpanded = true }) {
+                Icon(
+                    imageVector = Icons.Filled.Sort,
+                    contentDescription = stringResource(R.string.sort_title),
+                )
+            }
+            DropdownMenu(
+                expanded = sortMenuExpanded,
+                onDismissRequest = { sortMenuExpanded = false },
+            ) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.sort_name)) },
+                    onClick = {
+                        sortMenuExpanded = false
+                        onSortSelect(PartSort.NAME)
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.sort_quantity)) },
+                    onClick = {
+                        sortMenuExpanded = false
+                        onSortSelect(PartSort.QUANTITY)
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.sort_color)) },
+                    onClick = {
+                        sortMenuExpanded = false
+                        onSortSelect(PartSort.COLOR)
+                    },
+                )
+            }
         }
         Text(
             text = stringResource(
@@ -412,17 +556,24 @@ private fun FilterSection(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PartRow(
     part: SetPart,
     onIncrement: () -> Unit,
+    onIncrementByTen: () -> Unit,
     onDecrement: () -> Unit,
     onToggleComplete: () -> Unit,
+    onLongClick: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .combinedClickable(
+                onClick = {},
+                onLongClick = onLongClick,
+            )
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -480,13 +631,20 @@ private fun PartRow(
                 },
                 modifier = Modifier.widthIn(min = 44.dp),
             )
-            IconButton(
-                onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onIncrement()
-                },
-                enabled = part.found < part.required,
-                modifier = Modifier.size(40.dp),
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .combinedClickable(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onIncrement()
+                        },
+                        onLongClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onIncrementByTen()
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Filled.Add,
@@ -520,6 +678,42 @@ private fun PartRow(
                     },
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun PartActionsSheet(
+    part: SetPart,
+    onCopyElementIds: () -> Unit,
+    onBrickLinkSearch: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = part.name,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            text = part.colorName,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+        if (!part.elementIds.isNullOrBlank()) {
+            TextButton(onClick = onCopyElementIds) {
+                Text(stringResource(R.string.action_copy_element_ids))
+            }
+        }
+        TextButton(onClick = onBrickLinkSearch) {
+            Text(stringResource(R.string.action_bricklink_search))
+        }
+        TextButton(onClick = onDismiss) {
+            Text(stringResource(R.string.action_close))
         }
     }
 }

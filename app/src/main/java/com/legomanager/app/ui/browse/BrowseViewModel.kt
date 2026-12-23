@@ -11,6 +11,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -19,6 +20,7 @@ data class BrowseUiState(
     val error: Boolean = false,
     val query: String = "",
     val categories: List<ThemeCategory> = emptyList(),
+    val favoriteThemeIds: Set<Int> = emptySet(),
 )
 
 class BrowseViewModel(private val repository: LegoRepository) : ViewModel() {
@@ -30,6 +32,33 @@ class BrowseViewModel(private val repository: LegoRepository) : ViewModel() {
 
     init {
         load()
+        observeFavorites()
+    }
+
+    private fun observeFavorites() {
+        viewModelScope.launch {
+            try {
+                repository.observeCategoryFavorites().collect { favoriteIds ->
+                    _uiState.update { it.copy(favoriteThemeIds = favoriteIds) }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Keep the last known favorites on transient failures.
+            }
+        }
+    }
+
+    fun setCategoryFavorite(themeId: Int, favorite: Boolean) {
+        viewModelScope.launch {
+            try {
+                repository.setCategoryFavorite(themeId, favorite)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // The favorites flow refreshes on the next successful write.
+            }
+        }
     }
 
     fun load() {
@@ -73,7 +102,6 @@ class BrowseViewModel(private val repository: LegoRepository) : ViewModel() {
             }
         }
     }
-
     companion object {
         private const val TAG = "BrowseViewModel"
     }
@@ -95,6 +123,7 @@ data class CategorySetsUiState(
     val error: Boolean = false,
     val category: ThemeCategory? = null,
     val sets: List<SetSummary> = emptyList(),
+    val isFavorite: Boolean = false,
 )
 
 class CategorySetsViewModel(
@@ -107,6 +136,33 @@ class CategorySetsViewModel(
 
     init {
         load()
+        observeFavorite()
+    }
+
+    private fun observeFavorite() {
+        viewModelScope.launch {
+            try {
+                repository.observeCategoryFavorite(themeId).collect { isFavorite ->
+                    _uiState.update { it.copy(isFavorite = isFavorite) }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Keep the last known favorite state on transient failures.
+            }
+        }
+    }
+
+    fun setFavorite(favorite: Boolean) {
+        viewModelScope.launch {
+            try {
+                repository.setCategoryFavorite(themeId, favorite)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // The favorites flow refreshes on the next successful write.
+            }
+        }
     }
 
     fun load() {

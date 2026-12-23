@@ -96,6 +96,14 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Upload Room schemas
+        uses: actions/upload-artifact@v7
+        with:
+          name: room-schemas
+          path: app/schemas
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Rolling release (direct APK link)
         if: github.ref == 'refs/heads/main'
         env:

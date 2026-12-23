@@ -1,10 +1,14 @@
 package com.legomanager.app.data
 
 import android.content.Context
+import com.legomanager.app.data.backup.ProgressBackup
+import com.legomanager.app.data.backup.PROGRESS_BACKUP_VERSION
+import com.legomanager.app.data.backup.buildProgressBackup
 import com.legomanager.app.data.catalog.CatalogDatabase
 import com.legomanager.app.data.catalog.CatalogPart
 import com.legomanager.app.data.catalog.SetSummary
 import com.legomanager.app.data.catalog.ThemeCategory
+import com.legomanager.app.data.progress.CategoryFavoriteEntity
 import com.legomanager.app.data.progress.PartProgressEntity
 import com.legomanager.app.data.progress.ProgressDatabase
 import com.legomanager.app.data.progress.TrackedSetEntity
@@ -18,7 +22,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import java.util.concurrent.ConcurrentHashMap
+
+data class ProgressImportResult(
+    val trackedSets: Int,
+    val partProgress: Int,
+    val categoryFavorites: Int,
+)
 
 class LegoRepository(context: Context) {
 
@@ -26,6 +37,12 @@ class LegoRepository(context: Context) {
     private val catalog = CatalogDatabase.getInstance(appContext)
     private val progressDao = ProgressDatabase.getInstance(appContext).progressDao()
     private val catalogPartsCache = ConcurrentHashMap<String, List<CatalogPart>>()
+
+    private val backupJson = Json {
+        prettyPrint = true
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
 
     suspend fun prepareCatalog() {
         catalog.ensurePrepared()
@@ -38,6 +55,53 @@ class LegoRepository(context: Context) {
     suspend fun getThemeCategories(): List<ThemeCategory> = catalog.getThemeCategories()
 
     suspend fun getThemeSets(themeId: Int): List<SetSummary> = catalog.getThemeSets(themeId)
+
+    fun observeCategoryFavorites(): Flow<Set<Int>> =
+        progressDao.observeCategoryFavorites().map { favorites ->
+            favorites.map { it.themeId }.toSet()
+        }
+
+    fun observeCategoryFavorite(themeId: Int): Flow<Boolean> =
+        progressDao.observeCategoryFavorite(themeId)
+
+    suspend fun setCategoryFavorite(themeId: Int, favorite: Boolean) {
+        if (favorite) {
+            progressDao.upsertCategoryFavorite(
+                CategoryFavoriteEntity(
+                    themeId = themeId,
+                    addedAt = System.currentTimeMillis(),
+                ),
+            )
+        } else {
+            progressDao.deleteCategoryFavorite(themeId)
+        }
+    }
+
+    suspend fun exportProgress(): String = withContext(Dispatchers.IO) {
+        val backup = buildProgressBackup(
+            trackedSets = progressDao.getAllTrackedSets(),
+            partProgress = progressDao.getAllProgress(),
+            categoryFavorites = progressDao.getAllCategoryFavorites(),
+        )
+        backupJson.encodeToString(ProgressBackup.serializer(), backup)
+    }
+
+    suspend fun importProgress(json: String): ProgressImportResult = withContext(Dispatchers.IO) {
+        val backup = backupJson.decodeFromString(ProgressBackup.serializer(), json)
+        if (backup.version != PROGRESS_BACKUP_VERSION) {
+            throw IllegalArgumentException("Unsupported backup version: ${backup.version}")
+        }
+        progressDao.importBackup(
+            trackedSets = backup.trackedSets.map { it.toEntity() },
+            partProgress = backup.partProgress.map { it.toEntity() },
+            categoryFavorites = backup.categoryFavorites.map { it.toEntity() },
+        )
+        ProgressImportResult(
+            trackedSets = backup.trackedSets.size,
+            partProgress = backup.partProgress.size,
+            categoryFavorites = backup.categoryFavorites.size,
+        )
+    }
 
     private suspend fun getCatalogParts(setNum: String): List<CatalogPart> =
         catalogPartsCache[setNum] ?: catalog.getSetParts(setNum).also {

@@ -22,6 +22,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -37,6 +39,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -143,22 +146,39 @@ fun BrowseScreen(
                     message = stringResource(R.string.browse_empty),
                 )
 
-                else -> LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    item(key = "scanner") {
-                        ScannerCard(onClick = onScannerClick)
+                else -> {
+                    val displayedCategories = remember(
+                        state.categories,
+                        state.favoriteThemeIds,
+                    ) {
+                        state.categories.sortedByDescending { category ->
+                            category.themeId in state.favoriteThemeIds
+                        }
                     }
-                    items(
-                        items = state.categories,
-                        key = { it.themeId },
-                    ) { category ->
-                        CategoryCard(
-                            category = category,
-                            onClick = { onCategoryClick(category) },
-                        )
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        item(key = "scanner") {
+                            ScannerCard(onClick = onScannerClick)
+                        }
+                        items(
+                            items = displayedCategories,
+                            key = { it.themeId },
+                        ) { category ->
+                            CategoryCard(
+                                category = category,
+                                isFavorite = category.themeId in state.favoriteThemeIds,
+                                onClick = { onCategoryClick(category) },
+                                onFavoriteClick = {
+                                    viewModel.setCategoryFavorite(
+                                        themeId = category.themeId,
+                                        favorite = category.themeId !in state.favoriteThemeIds,
+                                    )
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -208,7 +228,9 @@ private fun ScannerCard(onClick: () -> Unit) {
 @Composable
 private fun CategoryCard(
     category: ThemeCategory,
+    isFavorite: Boolean,
     onClick: () -> Unit,
+    onFavoriteClick: () -> Unit,
 ) {
     Card(
         modifier = Modifier
@@ -267,6 +289,27 @@ private fun CategoryCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                )
+            }
+            IconButton(onClick = onFavoriteClick) {
+                Icon(
+                    imageVector = if (isFavorite) {
+                        Icons.Filled.Star
+                    } else {
+                        Icons.Outlined.StarBorder
+                    },
+                    contentDescription = stringResource(
+                        if (isFavorite) {
+                            R.string.category_unfavorite
+                        } else {
+                            R.string.category_favorite
+                        },
+                    ),
+                    tint = if (isFavorite) {
+                        MaterialTheme.colorScheme.secondary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                 )
             }
         }

@@ -18,6 +18,8 @@ import kotlinx.coroutines.sync.withLock
 
 enum class PartFilter { ALL, MISSING, COMPLETE }
 
+enum class PartSort { NAME, QUANTITY, COLOR }
+
 data class SetDetailUiState(
     val setNum: String,
     val loading: Boolean = true,
@@ -27,6 +29,8 @@ data class SetDetailUiState(
     val tracked: Boolean = false,
     val parts: List<SetPart> = emptyList(),
     val filter: PartFilter = PartFilter.ALL,
+    val sort: PartSort = PartSort.NAME,
+    val persistError: Boolean = false,
 )
 
 class SetDetailViewModel(
@@ -75,9 +79,19 @@ class SetDetailViewModel(
         _uiState.update { it.copy(filter = filter) }
     }
 
+    fun setSort(sort: PartSort) {
+        _uiState.update { it.copy(sort = sort) }
+    }
+
     fun increment(part: SetPart) {
         val current = currentPart(part)
         onFoundChange(current.partNum, current.colorId, current.found + 1)
+    }
+
+    fun incrementByTen(part: SetPart, delta: Int) {
+        require(delta > 0) { "delta must be positive" }
+        val current = currentPart(part)
+        onFoundChange(current.partNum, current.colorId, current.found + delta)
     }
 
     fun decrement(part: SetPart) {
@@ -130,6 +144,13 @@ class SetDetailViewModel(
         enqueueWrite { repository.setTracked(setNum, tracked) }
     }
 
+    fun resolvePersistError(retry: Boolean) {
+        _uiState.update { it.copy(persistError = false) }
+        if (retry) {
+            load()
+        }
+    }
+
     private fun enqueueWrite(block: suspend () -> Unit) {
         viewModelScope.launch {
             writeMutex.withLock {
@@ -139,6 +160,7 @@ class SetDetailViewModel(
                     throw cancelled
                 } catch (exception: Exception) {
                     Log.e(TAG, "Could not persist progress for $setNum", exception)
+                    _uiState.update { it.copy(persistError = true) }
                 }
             }
         }

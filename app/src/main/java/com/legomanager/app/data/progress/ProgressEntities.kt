@@ -20,3 +20,9 @@ data class PartProgressEntity(
     val foundQty: Int,
     val updatedAt: Long,
 )
+
+@Entity(tableName = "category_favorites")
+data class CategoryFavoriteEntity(
+    @PrimaryKey val themeId: Int,
+    val addedAt: Long,
+)

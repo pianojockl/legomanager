@@ -17,10 +17,14 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+enum class TrackedSetSort { ADDED, YEAR, PROGRESS }
+
 data class HomeUiState(
     val query: String = "",
     val results: List<SetSummary> = emptyList(),
     val trackedSets: List<TrackedSet> = emptyList(),
+    val trackedSort: TrackedSetSort = TrackedSetSort.ADDED,
+    val trackedError: Boolean = false,
     val searching: Boolean = false,
     val error: Boolean = false,
 )
@@ -31,19 +35,34 @@ class HomeViewModel(private val repository: LegoRepository) : ViewModel() {
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     private var searchJob: Job? = null
+    private var trackedJob: Job? = null
 
     init {
-        viewModelScope.launch {
+        startTrackedObservation()
+    }
+
+    fun retryTrackedSets() {
+        trackedJob?.cancel()
+        startTrackedObservation()
+    }
+
+    private fun startTrackedObservation() {
+        _uiState.update { it.copy(trackedError = false) }
+        trackedJob = viewModelScope.launch {
             try {
                 repository.observeTrackedSets().collect { trackedSets ->
-                    _uiState.update { it.copy(trackedSets = trackedSets) }
+                    _uiState.update { it.copy(trackedSets = trackedSets, trackedError = false) }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                // Keep the last known tracked sets on transient failures.
+                _uiState.update { it.copy(trackedError = true) }
             }
         }
+    }
+
+    fun onSortChange(sort: TrackedSetSort) {
+        _uiState.update { it.copy(trackedSort = sort) }
     }
 
     fun onQueryChange(newQuery: String) {

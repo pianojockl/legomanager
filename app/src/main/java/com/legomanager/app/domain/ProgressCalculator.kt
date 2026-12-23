@@ -77,10 +77,14 @@ fun aggregateMissing(
         )
 }
 
-fun missingAsText(missing: List<MissingPart>): String {
+fun missingAsText(
+    missing: List<MissingPart>,
+    headerPrefix: String = "Fehlende LEGO-Teile",
+    piecesWord: String = "Stück",
+): String {
     val total = missing.sumOf { it.missingQty }
     return buildString {
-        append("Fehlende LEGO-Teile ($total Stück)")
+        append("$headerPrefix ($total $piecesWord)")
         for (part in missing) {
             append("\n- ${part.missingQty}× ${part.name}, ${part.colorName} [")
             append(
