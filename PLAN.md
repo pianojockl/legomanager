@@ -735,12 +735,15 @@ verschoben, wenn der echte Missing-Screen existiert.
 **Abnahme:** Teilezähler ändern, App beenden/öffnen → Zustand bleibt;
 Filter funktioniert; Set erscheint in „Meine Sets“.
 
-### M4 – Fehlende Teile + Info
-- [ ] MissingPartsScreen mit Aggregation, „Fehlt in“-Angaben,
+### M4 – Fehlende Teile + Info (abgeschlossen)
+- [x] MissingPartsScreen mit Aggregation, „Fehlt in“-Angaben,
       „Liste kopieren“ (Clipboard + Toast), Empty States
-- [ ] About/Attribution (Rebrickable, Katalogversion, Disclaimer)
-- [ ] Unit-Tests für Text/Aggregation ergänzt
-- [ ] CI grün
+- [x] About/Attribution (Rebrickable, Katalogversion, Disclaimer)
+- [x] Unit-Tests für Text/Aggregation ergänzt
+- [x] CI grün
+
+**Hinweis:** Bottom-Navigation (Sets / Fehlende Teile mit Badge) und
+Share-Chooser ergänzt; About als AlertDialog im Home-TopAppBar.
 
 **Abnahme:** Zwei Sets teilweise erfassen → Missing-Screen zeigt
 summierte Mengen und Set-Herkunft; Kopierfunktion liefert lesbaren Text.

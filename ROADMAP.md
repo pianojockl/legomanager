@@ -428,9 +428,18 @@ Aufgaben:
 3. About/Attribution (Info-Icon): Rebrickable + Version + Disclaimer.
 
 Abnahme:
-- [ ] Zwei Sets teilweise erfassen → fehlende Teile aggregiert über beide,
+- [x] Zwei Sets teilweise erfassen → fehlende Teile aggregiert über beide,
       Herkunft je Set korrekt, kopierter Text brauchbar.
-- [ ] CI grün; Roadmap-Häkchen in README/Feature-Liste aktualisieren.
+- [x] CI grün (Run 51436617679); Roadmap/README aktualisiert.
+
+**Hinweis M4:** `observeMissingParts()` + `observeTrackedSetCount()` im
+Repository; `MissingViewModel` kombiniert beide Flows und wird Activity-weit
+in `LegoManagerApp` gehalten (Badge in der `LegoBottomBar` =
+Summe `missingQty`). `MissingPartsScreen` hat Kopieren (Clipboard + Toast)
+und Teilen (ACTION_SEND-Chooser), beide Empty States; About als AlertDialog
+im Home-TopAppBar mit Rebrickable-Link, Katalogschema-Version und Disclaimer.
+Lint-Regel `LocalContextGetResourceValueCall` beachtet: Strings werden in
+Composables per `stringResource` gelesen, nicht per `context.getString`.
 
 ### M5 — Polierung & Nutzerkomfort
 
