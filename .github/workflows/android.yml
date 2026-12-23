@@ -74,7 +74,7 @@ jobs:
           PY
 
       - name: Build, test and lint
-        run: ./gradlew assembleRelease testDebugUnitTest lintDebug
+        run: ./gradlew assembleRelease testDebugUnitTest lintDebug --stacktrace
 
       - name: Collect APK and mapping
         run: |
