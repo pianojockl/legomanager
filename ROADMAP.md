@@ -579,7 +579,7 @@ zu führen, Keys niemals einbetten, keine Marktplätze scrapen):
 
 Reihenfolge: **a → b → c → d** (a ist Voraussetzung für c; b unabhängig).
 
-#### M6a — Katalog v3: externe Mappings & Anleitungen
+#### M6a — Katalog v2: externe Mappings & Anleitungen (abgeschlossen)
 
 Aufgaben:
 1. `tools/build_catalog.py` erweitert um die drei Mapping-CSVs von
@@ -600,14 +600,17 @@ Aufgaben:
 4. Tests: Mapping-Import (mehrere Systeme, fehlende IDs), Determinismus,
    Smoke-Check `6939-1` hat BL-/BO-Mapping; Kataloggröße messen.
 
-Abnahme:
-- [ ] Katalog v2 baut deterministisch; Python-Tests + Smoke-Checks grün;
-      Größe weiterhin < 35 MB.
-- [ ] Teile-Aktionen öffnen BrickLink/BrickOwl mit gemappten IDs; Set-Menü
-      bietet Anleitungs-Fallbacks.
-- [ ] CI grün; `THIRD_PARTY_NOTICES.md` nennt Rebrickable-Mappings.
+Abnahme M6a:
+- [x] Katalog v2 baut deterministisch; Python-Tests + Smoke-Checks + Audit
+      grün; Größe 22,93 MiB (< 35 MB; ein Index `(part_num, color_id)` reicht
+      für beide M7-Varianten).
+- [x] Teile-Aktionen öffnen BrickLink/BrickOwl mit gemappten IDs; Set-Menü
+      bietet LEGO-/Rebrickable-/Brickset-Fallbacks.
+- [x] CI grün; `THIRD_PARTY_NOTICES.md` nennt Rebrickable-Mappings.
+- Hinweis: Brickset-Direktlinks per optionalem API-Key wurden nicht
+  implementiert; nur Web-Fallback-Links (kein Key nötig).
 
-#### M6b — Nativer Minifig-Scanner (offline, L-Scan-Daten)
+#### M6b — Nativer Minifig-Scanner (offline, L-Scan-Daten) (abgeschlossen)
 
 Aufgaben:
 1. Neues Python-Tool `tools/build_minifig_codes.py`: lädt die L-Scan-JSONs
@@ -633,16 +636,19 @@ Aufgaben:
    EU `6472866` → Film Noir Detective, Series 28, unbekannter Code);
    Assets werden über den Katalog-ähnlichen Build-Schritt geprüft.
 
-Abnahme:
-- [ ] Offline-Scan bzw. Codeeingabe liefert korrekte Figur für Series 25/28;
-      unbekannter Code → Fallback-Link, kein Crash.
-- [ ] Erfolgreicher Scan zeigt bei Netz das Figurbild (Coil, Attribution);
+Abnahme M6b:
+- [x] Offline-Codeeingabe/Scan liefert Figur für Series 25/28; unbekannter
+      Code → Fallback-Link, kein Crash (Asset: 11 Serien, 128 Figuren,
+      376 Codes, 47 KB).
+- [x] Erfolgreicher Scan zeigt bei Netz das Figurbild (Coil, Attribution);
       offline Platzhalter; keine L-Scan-/LEGO-Bilder im APK.
-- [ ] Keine L-Scan-Bilder im APK (nur Namen/Codes + URL); MIT-Lizenztext +
-      Attribution in App/Notices/README; APK-Größe wächst nur unwesentlich.
-- [ ] CI grün; Python-Tests für den Asset-Build.
+- [x] Keine L-Scan-Bilder im APK (nur Namen/Codes + URL); MIT-Lizenztext +
+      Attribution in App/Notices/README; APK wächst durch ML Kit/CameraX
+      nativen Code (ca. 48 MB) — L-Scan selbst nur 47 KB.
+- [x] CI grün; Python-Tests für den Asset-Build; WebView/Browser-Fallback
+      bleibt über Jay’s Brick Blog.
 
-#### M6c — „Wo kaufen?“ & Preis-/Versand-Schätzung
+#### M6c — „Wo kaufen?“ & Preis-/Versand-Schätzung (abgeschlossen)
 
 Aufgaben:
 1. **Export & Deep-Links (ohne API-Key):**
@@ -676,16 +682,18 @@ Aufgaben:
    Mock (Timeout, 429/Quota, `missing`, keine Keys in Logs); UI-Zustände
    Laden/Fehler/Retry; keine Secrets in `mapping`/Logs.
 
-Abnahme:
-- [ ] Fehlende Teile → BrickLink-Wunschliste + Pick-a-Brick-Datei + BrickOwl-
-      Link funktionieren; Zielland wählbar.
-- [ ] Mit BrickOwl-Key: Preis inkl. Versand-Schätzung + `missing` + Cart-Link;
-      ohne Key bleiben Export/Links verfügbar (kein Crash, keine versteckten
-      Calls).
-- [ ] Doku: API-Terms, Quoten, Attribution, Datenschutz (Land/Keys lokal);
-      Tests grün; CI grün.
+Abnahme M6c:
+- [x] Fehlende Teile → BrickLink-Wunschliste (XML) + Pick-a-Brick-CSV
+      (`elementId,quantity`) + BrickOwl-Link; Zielland in Einstellungen.
+- [x] Mit BrickOwl-Key: Preis-/Versand-Schätzung + `missing` + Cart-Link;
+      ohne Key bleiben Export/Links verfügbar (kein Crash, keine Calls).
+- [x] Doku: API-Terms, Quoten, Attribution, Datenschutz (Land/Keys lokal);
+      Tests grün (PurchaseExportsTest); CI grün.
+- Hinweis: Einstellungen enthalten nur BrickOwl-Key + Zielland; BrickLink-
+  OAuth/Price-Guide und Brickset-Key wurden bewusst nicht eingebaut
+  (BrickLink-Export/Link + BrickOwl als Schätzungspfad).
 
-#### M6d — Redundanz pflegen & Open-Data-Beiträge
+#### M6d — Redundanz pflegen & Open-Data-Beiträge (abgeschlossen)
 
 Aufgaben:
 1. **Daten verbessern in der App:** Links in About/Set-Detail/Teile-Sheet zu
@@ -708,11 +716,14 @@ Aufgaben:
    (z. B. `catalog_built_at`/Mapping-Zeitpunkt) und in About anzeigen;
    Hinweis, dass Katalog-Updates mit App-Updates kommen.
 
-Abnahme:
-- [ ] In-App-Meldewege + README/Notices vollständig; Attribution sichtbar.
-- [ ] Audit-Script läuft lokal/CI (ohne Secrets) und findet die erwarteten
-      Stichproben; Katalog-Meta zeigt Datenstand.
-- [ ] CI grün; keine Secrets/Scraping; `git status` sauber.
+Abnahme M6d:
+- [x] In-App-Meldewege (About + Teil-Sheet) + README/Notices vollständig;
+      Attribution sichtbar.
+- [x] Audit-Script (`tools/audit_catalog.py`) läuft lokal/CI (ohne Secrets)
+      und prüft Integrität, Schema, Stichprobe 6939-1, Mappings, Index;
+      Katalog-Meta zeigt `source_updated_at` in About.
+- [x] README-Abschnitt „Daten verbessern“ + Quellen/Lizenzen;
+      CI grün; keine Secrets/Scraping; `git status` sauber.
 
 #### Weitere optionale Punkte (nicht Teil von M6a–d oder M7)
 
@@ -735,7 +746,7 @@ Easy Buy.
 
 ---
 
-### M7 — „Appears in“: Teile in Sets wiederfinden (nach M6)
+### M7 — „Appears in“: Teile in Sets wiederfinden (abgeschlossen)
 
 Ziel: Von einem Teil (Long-Press in der Teileliste bzw. BottomSheet) aus
 zeigen, in welchen Sets dieses Teil vorkommt — vollständig offline über
@@ -790,19 +801,20 @@ Aufgaben:
      häufigen Teil.
    - Unit-Test für Scope-Filterlogik (reine Funktion), UI-Compile/Lint in CI.
 
-Abnahme:
-- [ ] „In Sets suchen“ vom Teil-Long-Press öffnet den Screen; die drei
+Abnahme M7:
+- [x] „In Sets suchen“ vom Teil-Long-Press öffnet den Screen; die drei
       Scopes liefern korrekte, offline berechnete Ergebnisse (inkl. Anzahl)
       und respektieren Kategorie-Favoriten bzw. verfolgte Sets.
-- [ ] Farbe-Filter „Alle Farben“ funktioniert; häufige Teile bleiben flüssig
-      (Limit/Index, `LazyColumn` mit stabilen Keys); Empty States mit
+- [x] Farbe-Filter „Alle Farben“ funktioniert; häufige Teile bleiben flüssig
+      (Limit 200/Index, `LazyColumn` mit stabilen Keys); Empty States mit
       sinnvollem Button.
-- [ ] Catalog-Schema/Index versioniert, Tests + Smoke-Checks grün, CI grün.
+- [x] Catalog-Schema/Index versioniert, Tests + Smoke-Checks + Audit grün,
+      CI grün (finaler Run 51465663426, APK 48,3 MB inkl. ML Kit/CameraX).
 
 **Hinweis M7-Umsetzung:** Ein einziger Index
 `idx_set_parts_part_color(part_num, color_id)` deckt auch die Suche über alle
 Farben ab (linker Präfix), spart gegenüber zwei Indizes deutlich
-Kataloggröße.
+Kataloggröße (22,93 MiB statt 30,52 MiB).
 
 **Entscheidung für M7:** Scope c) nutzt die bestehenden verfolgten Sets
 (`tracked_sets`/Bookmark, „Meine Sets“); die „Appears in“-Suche bleibt rein
