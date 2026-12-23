@@ -84,10 +84,10 @@ gefunden; die ersten fünf sind bereits behoben (Commit „code review fixes“)
 | 3 | Auto-Backup würde versuchen, die ~52 MiB `catalog.db` zu sichern (Android-Backup-Limit 25 MiB) | ✅ behoben: `backup_rules.xml` / `data_extraction_rules.xml` schließen Katalog (+ `.tmp`) aus, `progress.db` bleibt gesichert |
 | 4 | `ProgressDao.upsertTracked` war ungenutzt (totes API-Risiko) | ✅ behoben: entfernt |
 | 5 | `aggregateMissing`-Sortierung war ungetestet | ✅ behoben: JUnit-Test Name→Farbe ergänzt (6 Tests gesamt) |
-| 6 | Detail-VM loggt fehlgeschlagene Writes nur; UI kann von Room abweichen | ⏳ M5: Snackbar/Fehlerindikator + Retry für persistente Writes |
-| 7 | Home-VM ignoriert Fehler im `observeTrackedSets`-Flow still (letzter Stand bleibt) | ⏳ M5: Fehlerzustand + Retry analog Missing-Screen |
-| 8 | `missingAsText` liefert immer deutschen Text, auch bei englischer UI | ⏳ M5: Formatierung in lokalisierte UI-Schicht verschieben |
-| 9 | `ProgressDatabase` exportiert kein Schema; Migrationen sind bei Version 2 blind | ⏳ M5: `exportSchema = true` + Schema-Verzeichnis + Migration-Test |
+| 6 | Detail-VM loggt fehlgeschlagene Writes nur; UI kann von Room abweichen | ✅ M5 behoben: Snackbar + „Neu laden“ |
+| 7 | Home-VM ignoriert Fehler im `observeTrackedSets`-Flow still (letzter Stand bleibt) | ✅ M5 behoben: Fehlerkarte + Retry |
+| 8 | `missingAsText` liefert immer deutschen Text, auch bei englischer UI | ✅ M5 behoben: Header/Wort über Ressourcen |
+| 9 | `ProgressDatabase` exportiert kein Schema; Migrationen sind bei Version 2 blind | ✅ M5 behoben: Schema v1+v2 + Robolectric-Migrationstest |
 | 10 | Coil nutzt Default-Caches; bei sehr langen Listen keine explizite Cache-Größe/Fehler-Placeholder-Politik | ⏳ M6: eigenen `ImageLoader` mit definierten Limits konfigurieren |
 | 11 | Beobachtungs-Flows laden bei jedem Klick alle verfolgten Sets neu (durch Katalog-Cache abgefedert) | ⏳ M6: feinkörnigeres Update/Debounce messen, nur optimieren wenn nötig |
 
@@ -502,25 +502,49 @@ im Home-TopAppBar mit Rebrickable-Link, Katalogschema-Version und Disclaimer.
 Lint-Regel `LocalContextGetResourceValueCall` beachtet: Strings werden in
 Composables per `stringResource` gelesen, nicht per `context.getString`.
 
-### M5 — Polierung & Nutzerkomfort
+### M5 — Polierung & Nutzerkomfort (abgeschlossen)
+
+**Zusätzlich umgesetzt (Nutzerwunsch):** Kategorie-Favoriten — Room-Tabelle
+`category_favorites` (Schema v2 mit Migration 1→2), Stern auf Browse-Karte und
+Kategorieseite; Favoriten stehen in der Browse-Liste oben (innerhalb weiterhin
+chronologisch) und sind Teil des Backups.
 
 Aufgaben (priorisiert):
-1. Backup/Restore des Fortschritts als JSON (SAF/Share, versioniert; PLAN.md M5).
-2. „Element-ID kopieren“ pro Teil (`part_colors.element_ids`),
-   BrickLink-Suche-Link (`https://www.bricklink.com/v2/search.page?q=`) und
-   LEGO-Anleitungen-Link — nur Links öffnen, kein BL-XML (siehe „nicht
-   geplant“).
-3. Sortier-/Filteroptionen (Meine Sets nach Jahr/Fortschritt; Teile nach
-   Menge/Farbe), Long-Press `+` = +10.
-4. Review-Nacharbeiten (Abschnitt 1.1): Detail-Writes mit Fehler-UI + Retry,
-   Home-Flow-Fehler sichtbar machen, `missingAsText` lokalisieren,
-   Room-Schema exportieren + Migration-Test vor Version 2.
-5. README komplett (Features, Screenshots optional, Installation, CI,
-   Attribution, Lizenzhinweis Katalogdaten).
-6. Optional: Robolectric-DAO-Tests; Katalog-Rebuild per CI-Schedule (cron).
+1. [x] Backup/Restore des Fortschritts als JSON (SAF, versioniert; PLAN.md M5).
+   - `ProgressBackup` (kotlinx.serialization 1.13.0), Export/Import über
+     `CreateDocument`/`OpenDocument`, Home-Menü, Toast-Feedback.
+   - Inhalt: tracked sets, part progress, category favorites; Import merged
+     per Upsert und toleriert unbekannte Felder (`ignoreUnknownKeys`).
+   - Tests: Roundtrip, Forward-Kompatibilität, Entity-Mapping.
+2. [x] „Element-ID kopieren“ pro Teil, BrickLink-Suche-Link und
+   LEGO-Anleitungen-Link.
+   - Long-Press auf Teilezeile öffnet BottomSheet: Element-ID kopieren
+     (nur falls vorhanden), BrickLink-Suche (Element-ID, sonst Teilenummer).
+   - Set-Menü öffnet LEGO-Bauanleitungen. Kein BL-XML (siehe „nicht geplant“).
+3. [x] Sortier-/Filteroptionen und Long-Press `+` = +10.
+   - „Meine Sets“: zuletzt hinzugefügt / Jahr (neueste zuerst) / Fortschritt.
+   - Teile: Name / Menge (meiste zuerst) / Farbe; Long-Press `+` = +10.
+4. [x] Review-Nacharbeiten (Abschnitt 1.1): Detail-Writes mit Snackbar +
+   „Neu laden“, Home-Flow-Fehler mit Retry, `missingAsText` lokalisiert
+   (Header/Wort über Ressourcen), Room-Schema v1+v2 exportiert und
+   Migrationstest (Robolectric) grün.
+5. [x] README komplett (Features, Installation, CI, Tests, Attribution).
+6. [ ] Optional offen: Katalog-Rebuild per CI-Schedule (cron). Robolectric
+   ist jetzt eingerichtet; DAO-Erweiterungstests können followen.
 
-Abnahme: je Feature grüne CI + kurzer Nutzertest; Backup rundum
-(Export → App-Daten löschen → Import → Fortschritt identisch).
+Abnahme:
+- [x] Je Feature grüne CI (finaler Run `51452930512`).
+- [ ] Nutzer-Feedback ausstehend: Backup rundum auf dem Gerät
+      (Export → App-Daten löschen → Import → Fortschritt identisch) und
+      Kategorie-Favoriten im Alltag.
+
+**Build-Stolperstein dokumentiert:** KSP 2.3.16 + Room-Schema-Export
+produzierte in CI intermittierend einen leeren JSON-Fehler
+(`Expected start of the object '{', but had 'EOF'`). Behoben durch
+`ksp.incremental=false`, `ksp.classloader.cache.processors=false` und
+`org.gradle.parallel=false`; Builds sind seitdem deterministisch (etwa
+1 Minute langsamer, akzeptabel). Room-Schemas werden zusätzlich als
+CI-Artefakt `room-schemas` hochgeladen.
 
 ### M6 — Optional / langfristig
 

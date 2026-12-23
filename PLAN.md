@@ -748,18 +748,21 @@ Share-Chooser ergänzt; About als AlertDialog im Home-TopAppBar.
 **Abnahme:** Zwei Sets teilweise erfassen → Missing-Screen zeigt
 summierte Mengen und Set-Herkunft; Kopierfunktion liefert lesbaren Text.
 
-### M5 – Feinschliff / optionale v1-Features
-- [ ] Backup/Restore Fortschritt als JSON (Export über Storage Access
-      Framework/Share, Import; versioniert; inkl. `set_num/part/color/qty`)
-- [ ] Sortier-/Filteroptionen, Notizen pro Set, „Element-ID kopieren“,
-      BrickLink-Suche/LEGO-Anleitungen öffnen (URL-Schemata aus
-      Analyse-Doku; Element-IDs aus `part_colors.element_ids`)
-- [ ] BrickLink-XML-Export: **erst Spiken**, da Bulk-CSVs keine
-      BrickLink-IDs enthalten. Optionen: Mapping über eigenen Rebrickable-
+### M5 – Feinschliff / optionale v1-Features (abgeschlossen)
+- [x] Backup/Restore Fortschritt als JSON (Export über Storage Access
+      Framework, Import; versioniert; inkl. `set_num/part/color/qty` und
+      Kategorie-Favoriten)
+- [x] Sortier-/Filteroptionen (Meine Sets, Teile), „Element-ID kopieren“,
+      BrickLink-Suche/LEGO-Anleitungen öffnen, Long-Press `+` = +10
+- [x] Kategorie-Favoriten für den Set-Browser (Nutzerwunsch)
+- [ ] BrickLink-XML-Export: **weiterhin blockiert**, da Bulk-CSVs keine
+      BrickLink-IDs enthalten; Optionen: Mapping über eigenen Rebrickable-
       API-Key (nur für verfolgte Sets) oder zunächst nur Textliste/CSV;
-      keine fremden Keys verwenden.
-- [ ] optional Katalog-Rebuild per CI-Schedule/Cron
-- [ ] README mit Nutzung/CI/Attribution
+      keine fremden Keys verwenden. → M6-Option
+- [ ] optional Katalog-Rebuild per CI-Schedule/Cron (M6-Option)
+- [x] README mit Nutzung/CI/Attribution
+- [x] Notizen pro Set: **nicht umgesetzt**, verschoben nach M6 (kein
+      Nutzerwunsch in M5)
 
 ---
 

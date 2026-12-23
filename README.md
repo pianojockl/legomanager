@@ -4,11 +4,9 @@ Android-App (Kotlin, Jetpack Compose), mit der alte LEGO-Sets wieder aufgebaut
 werden können: Set suchen → vollständige Teileliste sehen → gefundene Teile
 erfassen → fehlende Teile aggregieren und exportieren.
 
-**Status:** M5-Zusatz (Set-Browser & Minifig-Scanner). Der Katalog wird beim
-Erststart entpackt; Sets lassen sich suchen und nach Kategorien
-chronologisch durchstöbern, Teile zählen (+/−/✓), fehlende Teile aggregieren.
-Der Minifig-Scanner von Jay’s Brick Blog ist als WebView mit Kamera-Freigabe
-integriert (Browser-Fallback vorhanden).
+**Status:** M5 abgeschlossen (MVP + Polierung). Enthalten: Suche,
+chronologischer Set-Browser mit Kategorie-Favoriten, Teilezähler, „Meine
+Sets“, aggregierte fehlende Teile, Backup/Restore, Minifig-Scanner.
 
 ## APK herunterladen
 
@@ -17,24 +15,38 @@ aktualisiert. Der Link bleibt immer gleich:
 
 **[legomanager.apk herunterladen](https://github.com/pianojockl/legomanager/releases/download/latest/legomanager.apk)**
 
-- Minifizierter Release-Build (R8), signiert mit dem CI-Debug-Keystore, damit
-  Test-APKs über bestehende Installationen aktualisieren.
+- Minifizierter Release-Build (R8 + Resource-Shrinking), signiert mit dem
+  CI-Debug-Keystore, damit Test-APKs über bestehende Installationen
+  aktualisieren.
 - `mapping.txt.gz` liegt als Release-Asset bei.
 - Installation: Datei aufs Gerät kopieren und öffnen, oder
   `adb install -r legomanager.apk`.
 
-## Features (geplant)
+## Features
 
-- Offline-Katalog aller Rebrickable-Sets und Teilelisten (gebundelt als
-  `catalog.db.gz.bin`, keine API-Keys zur Laufzeit)
-- Set-Suche nach Nummer oder Name
-- Set-Browser: Kategorien (Blacktron, M-Tron, Piraten …) chronologisch nach
-  Erscheinungsjahr, Sets je Kategorie nach Jahr
-- Teilezähler pro Set mit automatischer Verfolgung
-- „Meine Sets“ mit Fortschritt
-- Aggregierte Liste fehlender Teile über mehrere Sets, kopierbar
-- Minifig-Scanner (Jay’s Brick Blog) für Blind-Box-Codes, als WebView
-- Hell-/Dunkel-Design, Deutsch und Englisch
+- **Offline-Katalog:** alle Rebrickable-Sets und Teilelisten sind gebundelt
+  (`catalog.db.gz.bin`, ca. 14 MiB komprimiert); beim Erststart wird der
+  Katalog einmalig entpackt. Keine API-Keys zur Laufzeit.
+- **Set-Suche:** nach Set-Nummer oder Name, mehrere Wörter AND-verknüpft,
+  exakte und Präfix-Treffer zuerst.
+- **Set-Browser:** Kategorien (Blacktron I, M:Tron, Pirates I, …) chronologisch
+  nach Erscheinungsjahr; Kategorie-Suche, Kategorie-Favoriten (Stern) und
+  Sets je Kategorie aufsteigend nach Jahr.
+- **Set-Detail:** alle Pflichtteile mit Bild, Name, Farbe und Menge;
+  `−`/`+`-Zähler, Häkchen (voll/leer), Long-Press `+` = +10,
+  Filter (Alle/Fehlend/Vollständig) und Sortierung (Name/Menge/Farbe).
+- **„Meine Sets“:** verfolgte Sets mit Fortschrittsbalken, fehlender Menge und
+  Sortierung (zuletzt hinzugefügt/Jahr/Fortschritt).
+- **Fehlende Teile:** über alle verfolgten Sets aggregiert, Herkunft je Set,
+  kopieren oder teilen; Bottom-Navigation zeigt die Gesamtzahl als Badge.
+- **Backup/Restore:** Fortschritt und Kategorie-Favoriten als versioniertes
+  JSON über den System-Dateiauswähler exportieren/importieren.
+- **Teil-Aktionen:** Long-Press auf eine Teilezeile → Element-ID kopieren
+  (falls vorhanden) und BrickLink-Suche öffnen; Set-Menü → LEGO-Bauanleitungen.
+- **Minifig-Scanner:** Jay’s Brick Blog Scanner als in-app WebView
+  (Kamera-Freigabe gezielt nur für Video) mit Browser-Fallback.
+- **Design:** Material 3, LEGO-Blau/Gelb-Akzent, Hell-/Dunkelmodus, Deutsch
+  und Englisch.
 
 ## Entwicklung
 
@@ -53,15 +65,21 @@ python3 tools/build_catalog.py \
   --output app/src/main/assets/catalog.db.gz.bin
 ```
 
-Toolchain: AGP 9.5.3, Kotlin 2.5.0, KSP 2.3.16, Compose BOM
-2026.12.00, Room 2.8.5, Coil 3.7.0, `minSdk = 26`,
+Tests in CI: 8 Python-Pipeline-Tests, 6 Domänen-Tests
+(`ProgressCalculator`), 3 Backup-Tests und 1 Room-Migrationstest
+(v1 → v2, Robolectric).
+
+Toolchain: AGP 9.5.3, Kotlin 2.5.0, KSP 2.3.16, kotlinx.serialization 1.13.0,
+Compose BOM 2026.12.00, Room 2.8.5, Coil 3.7.0, `minSdk = 26`,
 `compileSdk = 37.2` / `targetSdk = 37`.
 
 ## Datenquelle & Attribut
 
 Katalogdaten stammen aus den Rebrickable-Bulk-Downloads
-(<https://rebrickable.com>). Kein offizielles LEGO-Produkt; LEGO ist eine
-Marke der LEGO Group. Details in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+(<https://rebrickable.com>). Minifig-Scanner:
+Jay’s Brick Blog (<https://jaysbrickblog.com/minifig-scanner/>). Kein
+offizielles LEGO-Produkt; LEGO ist eine Marke der LEGO Group. Details in
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 ## Lizenz
 
