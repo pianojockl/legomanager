@@ -24,7 +24,7 @@ aktualisiert. Der Link bleibt immer gleich:
 ## Features (geplant)
 
 - Offline-Katalog aller Rebrickable-Sets und Teilelisten (gebundelt als
-  `catalog.db.gz`, keine API-Keys zur Laufzeit)
+  `catalog.db.gz.bin`, keine API-Keys zur Laufzeit)
 - Set-Suche nach Nummer oder Name
 - Teilezähler pro Set mit automatischer Verfolgung
 - „Meine Sets“ mit Fortschritt
@@ -45,7 +45,7 @@ Katalogpipeline:
 python3 -m unittest discover -s tools/tests -v
 python3 tools/build_catalog.py \
   --cache-dir .catalog-cache \
-  --output app/src/main/assets/catalog.db.gz
+  --output app/src/main/assets/catalog.db.gz.bin
 ```
 
 Toolchain: AGP 9.5.3, Kotlin 2.5.0, KSP 2.3.16, Compose BOM

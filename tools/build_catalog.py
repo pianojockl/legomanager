@@ -7,7 +7,7 @@ GitHub Actions without extra setup.
 Usage:
     python3 tools/build_catalog.py \
         --cache-dir .catalog-cache \
-        --output app/src/main/assets/catalog.db.gz
+        --output app/src/main/assets/catalog.db.gz.bin
 """
 
 from __future__ import annotations
@@ -556,7 +556,7 @@ def build_catalog(
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Build catalog.db.gz from Rebrickable bulk CSV downloads."
+        description="Build catalog.db.gz.bin from Rebrickable bulk CSV downloads."
     )
     parser.add_argument(
         "--cache-dir",
@@ -565,8 +565,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--output",
-        default="app/src/main/assets/catalog.db.gz",
-        help="Output catalog path (default: app/src/main/assets/catalog.db.gz)",
+        default="app/src/main/assets/catalog.db.gz.bin",
+        help="Output catalog path (default: app/src/main/assets/catalog.db.gz.bin)",
     )
     parser.add_argument(
         "--force-download",

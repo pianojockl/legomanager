@@ -52,7 +52,7 @@ jobs:
           restore-keys: catalog-v1-${{ runner.os }}-
 
       - name: Build catalog
-        run: python3 tools/build_catalog.py --cache-dir .catalog-cache --output app/src/main/assets/catalog.db.gz
+        run: python3 tools/build_catalog.py --cache-dir .catalog-cache --output app/src/main/assets/catalog.db.gz.bin
 
       - name: Python tests
         run: python3 -m unittest discover -s tools/tests -v
@@ -63,7 +63,7 @@ jobs:
           import gzip, sqlite3, tempfile, pathlib
           with tempfile.TemporaryDirectory() as td:
               db = pathlib.Path(td) / "catalog.db"
-              with gzip.open("app/src/main/assets/catalog.db.gz", "rb") as f:
+              with gzip.open("app/src/main/assets/catalog.db.gz.bin", "rb") as f:
                   db.write_bytes(f.read())
               con = sqlite3.connect(db)
               assert con.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
@@ -83,6 +83,9 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "dist/legomanager-${version}.apk"
           cp app/build/outputs/apk/release/app-release.apk dist/legomanager.apk
           gzip -c app/build/outputs/mapping/release/mapping.txt > dist/mapping.txt.gz
+          # AAPT strips/decompresses assets ending in .gz, so our compressed
+          # catalog uses .gz.bin; verify the asset entry survived packaging.
+          unzip -l app/build/outputs/apk/release/app-release.apk | grep -q "assets/catalog.db.gz.bin"
           echo "APK version: ${version}"
 
       - name: Upload artifacts

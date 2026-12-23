@@ -195,7 +195,7 @@ class CatalogDatabase private constructor(context: Context) {
         if (isNull(index)) null else getInt(index)
 
     companion object {
-        const val ASSET_NAME = "catalog.db.gz"
+        const val ASSET_NAME = "catalog.db.gz.bin"
         const val DB_NAME = "catalog.db"
         const val CATALOG_SCHEMA_VERSION = 1
 

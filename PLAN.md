@@ -28,7 +28,7 @@ Dokumenten.
 - **Rebrickable-Attribution:** Die App muss Rebrickable als Datenquelle nennen
   (About-/Info-Bereich). Lizenzbedingungen (Attribution, ggf. Share-Alike der
   Bulk-Dumps) vor einer Veröffentlichung prüfen.
-- **Nichts Generiertes einchecken:** `app/src/main/assets/catalog.db.gz`, CSVs,
+- **Nichts Generiertes einchecken:** `app/src/main/assets/catalog.db.gz.bin`, CSVs,
   `.catalog-cache/`, Build-Ausgaben und IDE-Dateien bleiben ignoriert
   (`.gitignore` ist bereits vorhanden).
 - **Sprache:** UI-Texte auf **Deutsch und Englisch** (`res/values/` = Englisch
@@ -94,7 +94,7 @@ Der Workflow liegt als Standard-GitHub-Actions-Workflow unter
   - `io.coil-kt.coil3:coil-compose`, `coil-network-okhttp`: **3.7.0**
   - JUnit 4 für Unit-Tests (4.13.2)
   - Java/Kotlin-Ziel: JVM 17; CI läuft mit Temurin JDK 21
-- **Katalog:** Read-only-SQLite-Datei `catalog.db.gz` als Asset; wird beim
+- **Katalog:** Read-only-SQLite-Datei `catalog.db.gz.bin` als Asset (AAPT entfernt bei `.gz`-Assets Endung und entpackt sie, daher `.gz.bin`); wird beim
   ersten Start (oder nach App-Update) nach `filesDir/catalog.db` entpackt.
   Kein Room für den Katalog (zu groß, read-only).
 - **Fortschritt:** Room-Datenbank `progress.db`, strikt getrennt vom Katalog,
@@ -114,7 +114,7 @@ Aufruf:
 ```sh
 python3 tools/build_catalog.py \
   --cache-dir .catalog-cache \
-  --output app/src/main/assets/catalog.db.gz
+  --output app/src/main/assets/catalog.db.gz.bin
 ```
 
 Optionen: `--force-download` (Cache ignorieren), `--no-download` (nur Cache
@@ -263,7 +263,7 @@ importieren oder Script mit `--no-download --cache-dir ...` aufrufen):
 Tests müssen auf FreeBSD mit `python3 -m unittest discover -s tools/tests -v`
 laufen. Keine externen Python-Pakete.
 
-**Messpunkt M1:** Tatsächliche Größe von `catalog.db.gz` messen und im
+**Messpunkt M1:** Tatsächliche Größe von `catalog.db.gz.bin` messen und im
 Abschlussbericht notieren. Ziel < 35 MB. Falls deutlich größer: zuerst prüfen,
 ob `part_colors`-Bilder/Element-IDs unnötig groß sind (nur Zeilen mit
 Bild/Element-ID speichern); erst dann über weitere Normalisierung nachdenken.
@@ -623,7 +623,7 @@ Schritte (Reihenfolge, Action-Versionen wie in `photoz`/`giteahub`):
    `catalog-v1-${{ runner.os }}-${{ github.run_id }}` mit Restore-Key
    `catalog-v1-${{ runner.os }}-` (oder key nach Kalenderwoche/Tag; Cache
    darf veralten, `build_catalog.py` lädt fehlende Dateien nach).
-8. `python3 tools/build_catalog.py --cache-dir .catalog-cache --output app/src/main/assets/catalog.db.gz`
+8. `python3 tools/build_catalog.py --cache-dir .catalog-cache --output app/src/main/assets/catalog.db.gz.bin`
 9. `python3 -m unittest discover -s tools/tests -v`
 10. Katalog-Smoke-Checks (siehe Abschnitt 4) – z. B. inline `python3 - <<'PY'`.
 11. `./gradlew assembleRelease testDebugUnitTest lintDebug` — das ausgelieferte
@@ -666,7 +666,7 @@ Schritte (Reihenfolge, Action-Versionen wie in `photoz`/`giteahub`):
   deobfuszierbar).
 - Pro: kleinerer Code-Anteil, Keep-Rule-Probleme fallen früh auf, kleinere
   Downloads. Contra: +30–60 s Buildzeit, obfuszierte Traces (durch Mapping
-  behoben). Die APK-Größe dominiert der Katalog (`catalog.db.gz`) — R8
+  behoben). Die APK-Größe dominiert der Katalog (`catalog.db.gz.bin`) — R8
   schrumpft vor allem den Code-Teil.
 
 **Wichtig für den Agenten:** Nach dem Anlegen des Workflows sofort nach
@@ -698,9 +698,9 @@ lokale Android-Toolchain auf FreeBSD erzwingen.
 - [x] Rolling-Release `latest` existiert und der Direktlink
       `https://github.com/pianojockl/legomanager/releases/download/latest/legomanager.apk`
       liefert eine installierbare (minifizierte, debug-signierte) APK
-- [x] `git status` sauber (keine `catalog.db.gz`, keine `.catalog-cache`)
+- [x] `git status` sauber (keine `catalog.db.gz.bin`, keine `.catalog-cache`)
 
-**Messpunkt M1:** `catalog.db.gz` = 13,88 MiB (51,2 MiB roh), 29.001 Sets,
+**Messpunkt M1:** `catalog.db.gz.bin` = 13,88 MiB (51,2 MiB roh), 29.001 Sets,
 1.261.142 `set_parts`-Zeilen; APK 15,6 MB inkl. Katalog und Mapping.
 
 **Abnahme:** APK über den Rolling-Release-Direktlink herunterladbar und
@@ -800,5 +800,5 @@ summierte Mengen und Set-Herkunft; Kopierfunktion liefert lesbaren Text.
    Kopierfunktion erzeugt brauchbaren Text (inkl. Mengen und Set-Herkunft).
 5. Attribution an Rebrickable sichtbar; keine Fremdkeys/Fremdinhalte aus dem
    Vorbild-APK im Repo oder APK.
-6. `git status` sauber; `_vorbild/`, `catalog.db.gz` und Caches sind nicht
+6. `git status` sauber; `_vorbild/`, `catalog.db.gz.bin` und Caches sind nicht
    versioniert.

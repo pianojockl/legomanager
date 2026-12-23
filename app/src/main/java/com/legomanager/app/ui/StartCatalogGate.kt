@@ -1,5 +1,6 @@
 package com.legomanager.app.ui
 
+import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +25,8 @@ import androidx.compose.ui.unit.dp
 import com.legomanager.app.R
 import com.legomanager.app.data.LegoRepository
 
+private const val TAG = "CatalogGate"
+
 private sealed interface CatalogGateState {
     data object Loading : CatalogGateState
     data object Ready : CatalogGateState
@@ -43,7 +46,8 @@ fun StartCatalogGate(
         state = try {
             repository.prepareCatalog()
             CatalogGateState.Ready
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            Log.e(TAG, "Catalog preparation failed", error)
             CatalogGateState.Error
         }
     }

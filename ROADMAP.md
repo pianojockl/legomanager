@@ -30,7 +30,7 @@ schöne, offline-first Android-App (Kotlin/Compose, Material 3).
      ```
 3. **Kleine Commits** auf `main`; nach jedem Meilenstein CI grün abwarten,
    bevor der nächste beginnt.
-4. **Nichts Generiertes committen:** `catalog.db.gz`, `.catalog-cache/`,
+4. **Nichts Generiertes committen:** `catalog.db.gz.bin`, `.catalog-cache/`,
    `dist/`, Build-Ausgaben, Keystores, `local.properties`.
 5. **Sprache:** UI-Texte Deutsch **und** Englisch (`values/` = Englisch,
    `values-de/` = Deutsch); Doku Deutsch; Code/Kommentare englisch ok.
@@ -127,7 +127,7 @@ https://github.com/pianojockl/legomanager/releases/download/latest/legomanager.a
 fallen am Anfang auf statt kurz vor einem „echten“ Release, kleinere
 Downloads. **Contra:** +30–60 s Buildzeit, obfuszierte Stacktraces (→ mapping
 hochladen, damit behoben). Wichtig für die Erwartung: Die APK-Größe wird vom
-Katalog-Asset (~20–35 MB `catalog.db.gz`) dominiert — R8 macht den **Code**
+Katalog-Asset (~20–35 MB `catalog.db.gz.bin`) dominiert — R8 macht den **Code**
 deutlich kleiner, die Gesamtapk nur mäßig. Echte `proguard-rules.pro`-Regeln
 brauchen Room/Compose/Coil unter AGP 9 erfahrungsgemäß nicht; falls R8 dennoch
 meckert, gezielt `keep` ergänzen und begründen.
@@ -344,7 +344,7 @@ Aufgaben:
 
 Abnahme:
 - [x] Python-Tests lokal grün; `build_catalog.py` läuft in CI durch
-      (`catalog.db.gz` = 13,88 MiB komprimiert / 51,2 MiB unkomprimiert;
+      (`catalog.db.gz.bin` = 13,88 MiB komprimiert / 51,2 MiB unkomprimiert;
       29.001 Sets, 1.261.142 `set_parts`-Zeilen; Ziel < 35 MB erfüllt).
 - [x] CI: Katalog gebaut, Smoke-Checks ok, `assembleRelease
       testDebugUnitTest lintDebug` grün (Run 51427183014).
@@ -526,7 +526,7 @@ jobs:
           restore-keys: catalog-v1-${{ runner.os }}-
 
       - name: Build catalog
-        run: python3 tools/build_catalog.py --cache-dir .catalog-cache --output app/src/main/assets/catalog.db.gz
+        run: python3 tools/build_catalog.py --cache-dir .catalog-cache --output app/src/main/assets/catalog.db.gz.bin
 
       - name: Python tests
         run: python3 -m unittest discover -s tools/tests -v
@@ -537,7 +537,7 @@ jobs:
           import gzip, sqlite3, tempfile, pathlib
           with tempfile.TemporaryDirectory() as td:
               db = pathlib.Path(td) / "catalog.db"
-              with gzip.open("app/src/main/assets/catalog.db.gz", "rb") as f:
+              with gzip.open("app/src/main/assets/catalog.db.gz.bin", "rb") as f:
                   db.write_bytes(f.read())
               con = sqlite3.connect(db)
               assert con.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
@@ -598,7 +598,7 @@ kollidierende `latest`-Releases.
 
 - **Katalog-Extraktion beim Erststart:** atomar schreiben, Version in Prefs,
   halbe DB nie liegen lassen (PLAN.md §7) — UI-Hinweis mit „einmalig“.
-- **APK-Größe:** `catalog.db.gz` dominiert; M1-Messpunkt < 35 MB, sonst
+- **APK-Größe:** `catalog.db.gz.bin` dominiert; M1-Messpunkt < 35 MB, sonst
   `part_colors` ausdünnen (nur Zeilen mit Bild/Element-ID) bevor weiter
   normalisiert wird.
 - **R8:** im Zweifel mapping prüfen und gezielt keepen; nie blind
