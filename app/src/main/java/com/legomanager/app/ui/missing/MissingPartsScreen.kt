@@ -60,6 +60,7 @@ import java.util.Locale
 fun MissingPartsScreen(
     viewModel: MissingViewModel,
     onNavigateSets: () -> Unit,
+    onNavigateBrowse: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -118,7 +119,11 @@ fun MissingPartsScreen(
                 selected = MainTab.MISSING,
                 missingCount = totalMissing,
                 onSelect = { tab ->
-                    if (tab == MainTab.SETS) onNavigateSets()
+                    when (tab) {
+                        MainTab.SETS -> onNavigateSets()
+                        MainTab.BROWSE -> onNavigateBrowse()
+                        MainTab.MISSING -> Unit
+                    }
                 },
             )
         },

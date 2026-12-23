@@ -55,6 +55,7 @@ fun HomeScreen(
     repository: LegoRepository,
     onSetClick: (String) -> Unit,
     missingCount: Int,
+    onNavigateBrowse: () -> Unit,
     onNavigateMissing: () -> Unit,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModelFactory(repository)),
 ) {
@@ -125,7 +126,11 @@ fun HomeScreen(
                 selected = MainTab.SETS,
                 missingCount = missingCount,
                 onSelect = { tab ->
-                    if (tab == MainTab.MISSING) onNavigateMissing()
+                    when (tab) {
+                        MainTab.SETS -> Unit
+                        MainTab.BROWSE -> onNavigateBrowse()
+                        MainTab.MISSING -> onNavigateMissing()
+                    }
                 },
             )
         },

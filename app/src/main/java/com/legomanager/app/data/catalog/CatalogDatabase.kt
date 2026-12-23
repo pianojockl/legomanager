@@ -138,6 +138,63 @@ class CatalogDatabase private constructor(context: Context) {
         }
     }
 
+    suspend fun getThemeCategories(): List<ThemeCategory> = withContext(Dispatchers.IO) {
+        val db = requireDatabase()
+        val sql = """
+            SELECT s.theme_id,
+                   COALESCE(t.name, CAST(s.theme_id AS TEXT)) AS theme_name,
+                   COALESCE(t.full_name, COALESCE(t.name, CAST(s.theme_id AS TEXT))) AS full_name,
+                   MIN(s.year),
+                   MAX(s.year),
+                   COUNT(*)
+            FROM sets s
+            LEFT JOIN themes t ON t.id = s.theme_id
+            GROUP BY s.theme_id
+            HAVING COUNT(*) > 0
+            ORDER BY
+              CASE WHEN MIN(s.year) IS NULL THEN 1 ELSE 0 END,
+              MIN(s.year),
+              theme_name COLLATE NOCASE
+        """.trimIndent()
+        db.rawQuery(sql, emptyArray()).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    add(
+                        ThemeCategory(
+                            themeId = cursor.getInt(0),
+                            name = cursor.getString(1),
+                            fullName = cursor.getString(2),
+                            firstYear = cursor.getIntOrNull(3),
+                            lastYear = cursor.getIntOrNull(4),
+                            setCount = cursor.getInt(5),
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    suspend fun getThemeSets(themeId: Int): List<SetSummary> = withContext(Dispatchers.IO) {
+        val db = requireDatabase()
+        val sql = """
+            SELECT set_num, name, year, theme_name, num_parts, img_url
+            FROM sets
+            WHERE theme_id = ?
+            ORDER BY
+              CASE WHEN year IS NULL THEN 1 ELSE 0 END,
+              year,
+              name COLLATE NOCASE,
+              set_num COLLATE NOCASE
+        """.trimIndent()
+        db.rawQuery(sql, arrayOf(themeId.toString())).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    add(cursor.toSetSummary())
+                }
+            }
+        }
+    }
+
     suspend fun getSetParts(setNum: String): List<CatalogPart> = withContext(Dispatchers.IO) {
         val db = requireDatabase()
         val sql = """

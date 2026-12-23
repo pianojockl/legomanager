@@ -8,6 +8,7 @@
     <string name="action_back">Zurück</string>
 
     <string name="tab_sets">Sets</string>
+    <string name="tab_browse">Stöbern</string>
     <string name="tab_missing">Fehlende Teile</string>
 
     <string name="search_placeholder">Set-Nummer oder Name suchen …</string>
@@ -66,8 +67,22 @@
     <string name="missing_empty_all_complete">Alle Teile deiner Sets sind vollständig.</string>
 
     <string name="about_title">Über Lego Manager</string>
-    <string name="about_body">Katalogdaten: Rebrickable (https://rebrickable.com). Kein offizielles LEGO-Produkt.</string>
+    <string name="about_body">Katalogdaten: Rebrickable (https://rebrickable.com). Minifig-Scanner: Jay’s Brick Blog (https://jaysbrickblog.com/minifig-scanner/). Kein offizielles LEGO-Produkt.</string>
     <string name="about_catalog_version">Katalogschema: Version %1$d</string>
     <string name="about_open_rebrickable">Rebrickable öffnen</string>
     <string name="about_close">Schließen</string>
+
+    <string name="browse_title">Sets durchstöbern</string>
+    <string name="browse_search_placeholder">Kategorie suchen …</string>
+    <string name="browse_load_error">Kategorien konnten nicht geladen werden.</string>
+    <string name="browse_empty">Keine Kategorien gefunden</string>
+    <string name="browse_year_unknown">o. J.</string>
+    <string name="browse_category_set_count">%1$d Sets</string>
+    <string name="browse_scanner_hint">Blind-Box-Codes mit Jay’s Brick Blog scannen.</string>
+
+    <string name="scanner_title">Minifig-Scanner</string>
+    <string name="scanner_permission_title">Kamerazugriff erforderlich</string>
+    <string name="scanner_permission_hint">Der Scanner nutzt die Kamera, um den QR-/Data-Matrix-Code auf dem Boden der Blind-Boxen zu lesen. Das Web-Tool von Jay’s Brick Blog braucht dafür die Kameraberechtigung.</string>
+    <string name="scanner_grant_camera">Kamera erlauben</string>
+    <string name="scanner_open_browser">Im Browser öffnen</string>
 </resources>

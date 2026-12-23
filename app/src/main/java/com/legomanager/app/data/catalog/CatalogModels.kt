@@ -20,3 +20,12 @@ data class CatalogPart(
     val imgUrl: String?,
     val elementIds: String?,
 )
+
+data class ThemeCategory(
+    val themeId: Int,
+    val name: String,
+    val fullName: String,
+    val firstYear: Int?,
+    val lastYear: Int?,
+    val setCount: Int,
+)

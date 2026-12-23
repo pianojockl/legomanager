@@ -4,9 +4,11 @@ Android-App (Kotlin, Jetpack Compose), mit der alte LEGO-Sets wieder aufgebaut
 werden können: Set suchen → vollständige Teileliste sehen → gefundene Teile
 erfassen → fehlende Teile aggregieren und exportieren.
 
-**Status:** M4 (Fehlende Teile & About). Suche, Teilezähler pro Set,
-„Meine Sets“, aggregierte fehlende Teile über mehrere Sets (kopieren/teilen),
-Bottom-Navigation mit Badge und About/Attribution sind umgesetzt.
+**Status:** M5-Zusatz (Set-Browser & Minifig-Scanner). Der Katalog wird beim
+Erststart entpackt; Sets lassen sich suchen und nach Kategorien
+chronologisch durchstöbern, Teile zählen (+/−/✓), fehlende Teile aggregieren.
+Der Minifig-Scanner von Jay’s Brick Blog ist als WebView mit Kamera-Freigabe
+integriert (Browser-Fallback vorhanden).
 
 ## APK herunterladen
 
@@ -26,9 +28,12 @@ aktualisiert. Der Link bleibt immer gleich:
 - Offline-Katalog aller Rebrickable-Sets und Teilelisten (gebundelt als
   `catalog.db.gz.bin`, keine API-Keys zur Laufzeit)
 - Set-Suche nach Nummer oder Name
+- Set-Browser: Kategorien (Blacktron, M-Tron, Piraten …) chronologisch nach
+  Erscheinungsjahr, Sets je Kategorie nach Jahr
 - Teilezähler pro Set mit automatischer Verfolgung
 - „Meine Sets“ mit Fortschritt
 - Aggregierte Liste fehlender Teile über mehrere Sets, kopierbar
+- Minifig-Scanner (Jay’s Brick Blog) für Blind-Box-Codes, als WebView
 - Hell-/Dunkel-Design, Deutsch und Englisch
 
 ## Entwicklung

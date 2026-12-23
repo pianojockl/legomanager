@@ -4,6 +4,7 @@ import android.content.Context
 import com.legomanager.app.data.catalog.CatalogDatabase
 import com.legomanager.app.data.catalog.CatalogPart
 import com.legomanager.app.data.catalog.SetSummary
+import com.legomanager.app.data.catalog.ThemeCategory
 import com.legomanager.app.data.progress.PartProgressEntity
 import com.legomanager.app.data.progress.ProgressDatabase
 import com.legomanager.app.data.progress.TrackedSetEntity
@@ -33,6 +34,10 @@ class LegoRepository(context: Context) {
     suspend fun searchSets(query: String): List<SetSummary> = catalog.searchSets(query)
 
     suspend fun getSet(setNum: String): SetSummary? = catalog.getSet(setNum)
+
+    suspend fun getThemeCategories(): List<ThemeCategory> = catalog.getThemeCategories()
+
+    suspend fun getThemeSets(themeId: Int): List<SetSummary> = catalog.getThemeSets(themeId)
 
     private suspend fun getCatalogParts(setNum: String): List<CatalogPart> =
         catalogPartsCache[setNum] ?: catalog.getSetParts(setNum).also {

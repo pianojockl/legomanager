@@ -8,6 +8,7 @@
     <string name="action_back">Back</string>
 
     <string name="tab_sets">Sets</string>
+    <string name="tab_browse">Browse</string>
     <string name="tab_missing">Missing parts</string>
 
     <string name="search_placeholder">Search set number or name…</string>
@@ -60,14 +61,27 @@
     <string name="missing_clip_label">Missing LEGO parts</string>
     <string name="missing_share_subject">Missing LEGO parts</string>
     <string name="missing_empty_no_sets_title">No sets tracked yet</string>
-    <string name="missing_load_error">Missing parts could not be loaded.</string>
-    <string name="missing_empty_no_sets_hint">Track a set and record found parts to see what is still missing.</string>
+    <string name="missing_load_error">Missing parts could not be loaded.</string>    <string name="missing_empty_no_sets_hint">Track a set and record found parts to see what is still missing.</string>
     <string name="missing_go_to_sets">Go to sets</string>
     <string name="missing_empty_all_complete">All parts of your sets are complete.</string>
 
     <string name="about_title">About Lego Manager</string>
-    <string name="about_body">Catalog data: Rebrickable (https://rebrickable.com). Not an official LEGO product.</string>
+    <string name="about_body">Catalog data: Rebrickable (https://rebrickable.com). Minifig scanner: Jay’s Brick Blog (https://jaysbrickblog.com/minifig-scanner/). Not an official LEGO product.</string>
     <string name="about_catalog_version">Catalog schema: version %1$d</string>
     <string name="about_open_rebrickable">Open Rebrickable</string>
     <string name="about_close">Close</string>
+
+    <string name="browse_title">Browse sets</string>
+    <string name="browse_search_placeholder">Search category…</string>
+    <string name="browse_load_error">Categories could not be loaded.</string>
+    <string name="browse_empty">No categories found</string>
+    <string name="browse_year_unknown">n/a</string>
+    <string name="browse_category_set_count">%1$d sets</string>
+    <string name="browse_scanner_hint">Scan blind box codes with Jay’s Brick Blog.</string>
+
+    <string name="scanner_title">Minifig scanner</string>
+    <string name="scanner_permission_title">Camera access required</string>
+    <string name="scanner_permission_hint">The scanner uses your camera to read the QR/Data Matrix code on the bottom of blind boxes. The web tool by Jay’s Brick Blog needs the camera permission.</string>
+    <string name="scanner_grant_camera">Allow camera</string>
+    <string name="scanner_open_browser">Open in browser</string>
 </resources>

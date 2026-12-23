@@ -12,6 +12,7 @@ It uses the following third-party components and data sources:
 | OkHttp | HTTP transport for Coil | Apache-2.0 |
 | JUnit 4 | Unit tests only | EPL-1.0 |
 | Rebrickable bulk downloads (`https://rebrickable.com`) | Set, part, color and element catalog data | Rebrickable terms; attribution required |
+| Jay’s Brick Blog Minifig Scanner (`https://jaysbrickblog.com/minifig-scanner/`) | Embedded web view for scanning collectible minifigure blind box codes | Free web tool by Jay’s Brick Blog; attribution shown in the scanner/about UI |
 
 Rebrickable attribution: Catalog data is derived from the Rebrickable bulk
 downloads at <https://rebrickable.com>. The app displays this attribution in
