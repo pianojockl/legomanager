@@ -58,6 +58,12 @@ android {
     }
 
     sourceSets {
+        // Robolectric migration tests read schemas through the debug app's
+        // asset manager; test assets alone are not picked up by AGP 9.
+        // Debug-only: schemas never land in the shipped release APK.
+        getByName("debug") {
+            assets.srcDir("$projectDir/schemas")
+        }
         getByName("test") {
             assets.srcDir("$projectDir/schemas")
         }
