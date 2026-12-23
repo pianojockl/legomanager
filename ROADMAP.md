@@ -619,18 +619,27 @@ Aufgaben:
    umstellen; Kamera-Permission wie bisher; Scan-Ergebnis (Name, Serie,
    Region/Fabrik) + manuelle 7-stellige Code-Eingabe als Fallback; unbekannte
    Codes sauber anzeigen und Link zu Jay’s Brick Blog anbieten.
-3. L-Scan-WebView/Browser-Fallback behalten (z. B. für neue Serien, bevor
+3. **Erfolgreicher Scan zeigt Figur online:** Nach Treffer wird das
+   L-Scan-Bild zur Figur **online per Coil** vom öffentlichen L-Scan-Asset
+   (bzw. GitHub-raw-URL, aufgelöst aus `imagePath`) geladen und angezeigt;
+   offline gibt es einen Platzhalter (Icon/Initialen), keinen Fehler.
+   Bilder werden **nicht** ins APK gebündelt; Hotlink-/Nutzungsbedingungen
+   vorher prüfen, Attribution + Link zur L-Scan-Seite anzeigen, bei
+   unklarer Bildlizenz notfalls nur Name/Code + Link statt Bild.
+4. L-Scan-WebView/Browser-Fallback behalten (z. B. für neue Serien, bevor
    das Asset aktualisiert ist); Hinweis „Codes teilweise vorläufig/regionen-
    abhängig“; Attribution MIT + Link in About/Scanner/Notices.
-4. Unit-Tests für Parser/Matcher (bekannte Codes z. B. Series 25
+5. Unit-Tests für Parser/Matcher (bekannte Codes z. B. Series 25
    EU `6472866` → Film Noir Detective, Series 28, unbekannter Code);
    Assets werden über den Katalog-ähnlichen Build-Schritt geprüft.
 
 Abnahme:
 - [ ] Offline-Scan bzw. Codeeingabe liefert korrekte Figur für Series 25/28;
       unbekannter Code → Fallback-Link, kein Crash.
-- [ ] Keine L-Scan-Bilder im APK (nur Namen/Codes); MIT-Lizenztext + Attribution
-      in App/Notices/README; APK-Größe wächst nur unwesentlich.
+- [ ] Erfolgreicher Scan zeigt bei Netz das Figurbild (Coil, Attribution);
+      offline Platzhalter; keine L-Scan-/LEGO-Bilder im APK.
+- [ ] Keine L-Scan-Bilder im APK (nur Namen/Codes + URL); MIT-Lizenztext +
+      Attribution in App/Notices/README; APK-Größe wächst nur unwesentlich.
 - [ ] CI grün; Python-Tests für den Asset-Build.
 
 #### M6c — „Wo kaufen?“ & Preis-/Versand-Schätzung
@@ -705,9 +714,8 @@ Abnahme:
       Stichproben; Katalog-Meta zeigt Datenstand.
 - [ ] CI grün; keine Secrets/Scraping; `git status` sauber.
 
-#### Weitere optionale Punkte (nicht Teil von M6a–d)
+#### Weitere optionale Punkte (nicht Teil von M6a–d oder M7)
 
-- „Appears in“: in welchen verfolgten Sets ein Teil vorkommt (lokale Query).
 - Set-Browser-Verfeinerung: Kategorien nach Jahrzehnten gruppieren oder
   Geschwister-Kategorien (Blacktron I/II) unter einem Sammelbegriff.
 - Review-Nacharbeiten (Abschnitt 1.1): eigener `ImageLoader` mit definierten
@@ -720,9 +728,80 @@ Abnahme:
 
 **Entscheidungen für M6:** API-Keys bleiben optional/nutzerlokal (Standard:
 nur Export/Links, keine Netzwerk-Calls). L-Scan-Bilder werden nicht gebündelt;
-nur Name/Codes. Zielland für Versand kommt aus den Einstellungen (Default
-Locale), BrickOwl ist der bevorzugte Schätzungspfad, BrickLink liefert
-Wunschliste/Preisniveau/Link zu Easy Buy.
+nur Name/Codes im APK, Bild optional online nach erfolgreichem Scan. Zielland
+für Versand kommt aus den Einstellungen (Default Locale), BrickOwl ist der
+bevorzugte Schätzungspfad, BrickLink liefert Wunschliste/Preisniveau/Link zu
+Easy Buy.
+
+---
+
+### M7 — „Appears in“: Teile in Sets wiederfinden (nach M6)
+
+Ziel: Von einem Teil (Long-Press in der Teileliste bzw. BottomSheet) aus
+zeigen, in welchen Sets dieses Teil vorkommt — vollständig offline über
+Katalog + Room, mit **wählbarem Suchbereich**:
+
+- **a) Alle Sets:** kompletter Katalog (`set_parts`), optional „nur diese
+  Farbe“ (Standard: Teil + Farbe der Zeile) oder „alle Farben“ (nur
+  `part_num`).
+- **b) Alle Sets aus favorisierten Kategorien:** Katalog-Sets, deren
+  `theme_id` in den Kategorie-Favoriten (`category_favorites`) liegt.
+- **c) Favorisierte/verfolgte Sets:** die eigenen Buchmark-/verfolgten Sets
+  (`tracked_sets`, aktuell „Meine Sets“; falls später separate Set-Favoriten
+  kommen, diesen Scope darauf erweitern).
+
+Aufgaben:
+1. **Katalog-Index/Schema:** Catalog-Schema auf v3 (oder Index in M6a
+   vorziehen, dann weiter v2): `CREATE INDEX idx_set_parts_part_color ON
+   set_parts(part_num, color_id)` und `CREATE INDEX idx_set_parts_part ON
+   set_parts(part_num)` für die „alle Farben“-Variante; Katalog-Extraktion
+   versioniert (`CATALOG_SCHEMA_VERSION`), Pipeline-Tests/Determinismus.
+2. **Queries im Repository:**
+   - `findSetsContainingPart(partNum, colorId: Int?, themeIds:
+     List<Int>? = null, onlyTrackedSetNums: List<String>? = null, limit =
+     200)` → Ergebnisliste + `totalCount`; filtert `set_parts` und joint
+     `sets` für `SetSummary`/Theme/Year; Sortierung nach `year DESC, name
+     COLLATE NOCASE`; `COLLATE NOCASE`, stabile Keys.
+   - Scope c): `tracked_sets` aus Room + `set_parts`; bestehende
+     Fortschritts-/Missing-Berechnung für Karten wiederverwenden.
+   - Bei leerem Ergebnis für b) Hinweis „Keine Kategorie favorisiert“ mit
+     Button zu „Stöbern“; bei c) Hinweis „Keine Sets verfolgt“ mit Button zu
+     „Sets“.
+   - Threading: alle Queries auf `Dispatchers.IO`, keine Arbeit im
+     Composable; bei häufigen Teilen (z. B. 3001) Limit 200 + Gesamtzahl,
+     optional „Mehr laden“ auf M7-Ausbau.
+3. **UI:** Im Teil-BottomSheet Eintrag **„In Sets suchen“ / „Appears in
+   sets“**; neuer Screen/Route `appears/{partNum}?colorId=…&colorName=…`
+   (Teilname/Farbe als Argument oder Lookup):
+   - Kopf mit Teilbild/-name, Farbpunkt/Farbe und Farbe-Filter-Schalter
+     („Nur diese Farbe“ / „Alle Farben“).
+   - **Scope-Auswahl** als SegmentedButton/FilterChips:
+     „Alle Sets“ / „Favoriten-Kategorien“ / „Meine Sets“.
+   - Ergebnisliste mit `SetCard` (Fortschritt, wenn verfolgt), Anzahl
+     „X Sets gefunden“, Zähler beim Wechsel aktualisieren; Tap → Set-Detail;
+     Empty-/Lade-/Fehlerzustände mit Retry.
+   - Deutsches/englisches String-Set (`values` + `values-de`), Accessibility-
+     Labels; Haptik/Back-Verhalten wie bestehende Screens.
+4. **Tests:**
+   - Repository-/SQL-Tests (Robolectric oder Python-Smoke gegen Beispiel-
+     katalog): Scope a (Teil+Farbe vs. alle Farben), Scope b (nur
+     favorisierte Themes), Scope c (nur verfolgte Sets), `totalCount` und
+     Limit, leere Listen; Test mit Teil aus `6939-1` und einem sehr
+     häufigen Teil.
+   - Unit-Test für Scope-Filterlogik (reine Funktion), UI-Compile/Lint in CI.
+
+Abnahme:
+- [ ] „In Sets suchen“ vom Teil-Long-Press öffnet den Screen; die drei
+      Scopes liefern korrekte, offline berechnete Ergebnisse (inkl. Anzahl)
+      und respektieren Kategorie-Favoriten bzw. verfolgte Sets.
+- [ ] Farbe-Filter „Alle Farben“ funktioniert; häufige Teile bleiben flüssig
+      (Limit/Index, `LazyColumn` mit stabilen Keys); Empty States mit
+      sinnvollem Button.
+- [ ] Katalog-Schema/Index versioniert, Tests + Smoke-Checks grün, CI grün.
+
+**Entscheidung für M7:** Scope c) nutzt die bestehenden verfolgten Sets
+(`tracked_sets`/Bookmark, „Meine Sets“); die „Appears in“-Suche bleibt rein
+lokal und offline, keine API-Calls.
 
 ### 5.7 Iterationsbericht (Template)
 
