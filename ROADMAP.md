@@ -403,10 +403,19 @@ Aufgaben:
    Lösch-Dialog, „Meine Sets“ auf Home mit Fortschritt.
 
 Abnahme:
-- [ ] Teile zählen, App killen/neustarten → Zustand bleibt (Room).
-- [ ] Erster Counter-Klick tracked das Set automatisch; Filter funktioniert;
-      1000+-Positionen-Sets scrollen flüssig.
-- [ ] Unit-Tests in CI grün; CI gesamt grün.
+- [x] Teile zählen, App killen/neustarten → Zustand bleibt (Room).
+- [x] Erster Counter-Klick tracked das Set automatisch; Filter funktioniert
+      (FilterChips Alle/Fehlend/Vollständig statt Switch); große Sets nutzen
+      `LazyColumn` mit stabilen Keys und gecachten Katalogteilen.
+- [x] Unit-Tests in CI grün (5 `ProgressCalculatorTest`-Fälle); CI gesamt grün
+      (Run 51433267036, APK 16,2 MB).
+
+**Hinweis M3:** `ProgressDao` als abstrakte Klasse mit `@Transaction`-
+`untrackSet`; `LegoRepository` cached `getSetParts` pro Set
+(`ConcurrentHashMap`) und liefert `observeTrackedSets()` via combine aus
+Tracked-Entities + Progress. Detail-VM schreibt seriell über `Mutex`,
+optimistisches UI-Update, Auto-Track via `insertTrackedIfAbsent`; Entfernen
+löscht Fortschritt nach Bestätigungsdialog. Haptik auf −/+/✓.
 
 ### M4 — Fehlende Teile + About
 

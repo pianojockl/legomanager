@@ -720,14 +720,17 @@ verschoben, wenn der echte Missing-Screen existiert.
 **Abnahme:** App entpackt Katalog beim Erststart, Suche liefert Sets
 (offline, ohne Netz), Setbilder laden online.
 
-### M3 – Fortschritt & Set-Detail
-- [ ] Room-DB/DAO/Repository + `ProgressCalculator` + Unit-Tests
-- [ ] SetDetailScreen mit Kopfkarte, Teileliste, +/−, Häkchen,
-      „Nur unvollständige“, Verfolgen/Entfernen
-- [ ] Automatisches Verfolgen beim ersten Zähler-Klick; Persistenz über
+### M3 – Fortschritt & Set-Detail (abgeschlossen)
+- [x] Room-DB/DAO/Repository + `ProgressCalculator` + Unit-Tests
+- [x] SetDetailScreen mit Kopfkarte, Teileliste, +/−, Häkchen,
+      FilterChips (Alle/Fehlend/Vollständig statt Switch), Verfolgen/Entfernen
+- [x] Automatisches Verfolgen beim ersten Zähler-Klick; Persistenz über
       Neustart (Room)
-- [ ] „Meine Sets“ auf Home mit Fortschritt/Missing
-- [ ] CI grün
+- [x] „Meine Sets“ auf Home mit Fortschritt/Missing
+- [x] CI grün
+
+**Hinweis:** Haptik auf −/+/✓; Detail-VM schreibt optimistisch + seriell
+(`Mutex`); `getSetParts` wird pro Set im Repository gecacht.
 
 **Abnahme:** Teilezähler ändern, App beenden/öffnen → Zustand bleibt;
 Filter funktioniert; Set erscheint in „Meine Sets“.

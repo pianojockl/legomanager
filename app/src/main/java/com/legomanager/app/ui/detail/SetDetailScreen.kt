@@ -51,6 +51,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -417,6 +419,7 @@ private fun PartRow(
     onDecrement: () -> Unit,
     onToggleComplete: () -> Unit,
 ) {
+    val haptics = LocalHapticFeedback.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -453,7 +456,10 @@ private fun PartRow(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(
-                onClick = onDecrement,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onDecrement()
+                },
                 enabled = part.found > 0,
                 modifier = Modifier.size(40.dp),
             ) {
@@ -475,7 +481,10 @@ private fun PartRow(
                 modifier = Modifier.widthIn(min = 44.dp),
             )
             IconButton(
-                onClick = onIncrement,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onIncrement()
+                },
                 enabled = part.found < part.required,
                 modifier = Modifier.size(40.dp),
             ) {
@@ -485,7 +494,10 @@ private fun PartRow(
                 )
             }
             IconButton(
-                onClick = onToggleComplete,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onToggleComplete()
+                },
                 modifier = Modifier.size(40.dp),
             ) {
                 Icon(
