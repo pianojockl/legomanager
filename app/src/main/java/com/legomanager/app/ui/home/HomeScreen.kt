@@ -185,6 +185,9 @@ fun HomeScreen(
                 )
 
                 else -> {
+                    val trackedBySetNum = remember(state.trackedSets) {
+                        state.trackedSets.associateBy { it.set.setNum }
+                    }
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
@@ -197,6 +200,7 @@ fun HomeScreen(
                             SetCard(
                                 set = set,
                                 onClick = { onSetClick(set.setNum) },
+                                trackedSet = trackedBySetNum[set.setNum],
                             )
                         }
                     }

@@ -22,9 +22,6 @@ abstract class ProgressDao {
     @Query("SELECT EXISTS(SELECT 1 FROM tracked_sets WHERE setNum = :setNum)")
     abstract suspend fun isTracked(setNum: String): Boolean
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    abstract suspend fun upsertTracked(entity: TrackedSetEntity)
-
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     abstract suspend fun insertTrackedIfAbsent(entity: TrackedSetEntity)
 

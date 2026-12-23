@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.legomanager.app.data.LegoRepository
 import com.legomanager.app.domain.MissingPart
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,8 +29,20 @@ class MissingViewModel(private val repository: LegoRepository) : ViewModel() {
     private val _uiState = MutableStateFlow(MissingUiState())
     val uiState: StateFlow<MissingUiState> = _uiState.asStateFlow()
 
+    private var observeJob: Job? = null
+
     init {
-        viewModelScope.launch {
+        startObservation()
+    }
+
+    fun retry() {
+        observeJob?.cancel()
+        startObservation()
+    }
+
+    private fun startObservation() {
+        _uiState.update { it.copy(loading = true, error = false) }
+        observeJob = viewModelScope.launch {
             combine(
                 repository.observeMissingParts(),
                 repository.observeTrackedSetCount(),

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: exclude the large read-only catalog from cloud backup and
+     device transfer; user progress (progress.db) stays backed up. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="catalog.db" />
+        <exclude domain="file" path="catalog.db.tmp" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="catalog.db" />
+        <exclude domain="file" path="catalog.db.tmp" />
+    </device-transfer>
+</data-extraction-rules>

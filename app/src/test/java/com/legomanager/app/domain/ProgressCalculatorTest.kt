@@ -110,6 +110,35 @@ class ProgressCalculatorTest {
     }
 
     @Test
+    fun `aggregateMissing sorts by part name then color`() {
+        val set = setSummary("100-1", "Set A")
+        val parts = listOf(
+            SetPart(
+                partNum = "200", name = "Plate 2 x 4", colorId = 2, colorName = "White",
+                rgb = "FFFFFF", isTrans = false, required = 2, imgUrl = null,
+                elementIds = null, found = 0,
+            ),
+            SetPart(
+                partNum = "100", name = "Brick 2 x 2", colorId = 1, colorName = "Black",
+                rgb = "05131D", isTrans = false, required = 4, imgUrl = null,
+                elementIds = null, found = 0,
+            ),
+            SetPart(
+                partNum = "300", name = "Plate 2 x 4", colorId = 1, colorName = "Black",
+                rgb = "05131D", isTrans = false, required = 1, imgUrl = null,
+                elementIds = null, found = 0,
+            ),
+        )
+
+        val missing = aggregateMissing(listOf(set to parts))
+
+        assertEquals(
+            listOf("Brick 2 x 2" to "Black", "Plate 2 x 4" to "Black", "Plate 2 x 4" to "White"),
+            missing.map { it.name to it.colorName },
+        )
+    }
+
+    @Test
     fun `missingAsText has deterministic order and quantities`() {
         val missing = listOf(
             MissingPart(

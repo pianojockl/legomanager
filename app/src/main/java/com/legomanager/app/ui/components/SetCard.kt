@@ -85,6 +85,7 @@ fun SetCard(
     set: SetSummary,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    trackedSet: TrackedSet? = null,
 ) {
     Card(
         modifier = modifier
@@ -117,6 +118,10 @@ fun SetCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 SetMetaText(set = set)
+                if (trackedSet != null) {
+                    Spacer(Modifier.height(6.dp))
+                    TrackedProgress(trackedSet = trackedSet)
+                }
             }
         }
     }
@@ -129,9 +134,6 @@ fun TrackedSetCard(
     modifier: Modifier = Modifier,
 ) {
     val set = trackedSet.set
-    val progress = calculateSetProgress(trackedSet.totalRequired, trackedSet.totalFound)
-    val percent = (progress * 100).roundToInt()
-    val complete = trackedSet.totalRequired > 0 && trackedSet.missingQty == 0
 
     Card(
         modifier = modifier
@@ -165,42 +167,50 @@ fun TrackedSetCard(
                 )
                 SetMetaText(set = set)
                 Spacer(Modifier.height(6.dp))
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(4.dp)),
-                    color = if (complete) successColor() else MaterialTheme.colorScheme.primary,
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp),
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = if (complete) {
-                            stringResource(R.string.home_tracked_complete)
-                        } else {
-                            stringResource(R.string.home_tracked_missing, trackedSet.missingQty)
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (complete) {
-                            successColor()
-                        } else {
-                            MaterialTheme.colorScheme.tertiary
-                        },
-                    )
-                    Text(
-                        text = stringResource(R.string.home_progress_percent, percent),
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                TrackedProgress(trackedSet = trackedSet)
             }
         }
+    }
+}
+
+@Composable
+private fun TrackedProgress(trackedSet: TrackedSet) {
+    val progress = calculateSetProgress(trackedSet.totalRequired, trackedSet.totalFound)
+    val percent = (progress * 100).roundToInt()
+    val complete = trackedSet.totalRequired > 0 && trackedSet.missingQty == 0
+    LinearProgressIndicator(
+        progress = { progress },
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(8.dp)
+            .clip(RoundedCornerShape(4.dp)),
+        color = if (complete) successColor() else MaterialTheme.colorScheme.primary,
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = if (complete) {
+                stringResource(R.string.home_tracked_complete)
+            } else {
+                stringResource(R.string.home_tracked_missing, trackedSet.missingQty)
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = if (complete) {
+                successColor()
+            } else {
+                MaterialTheme.colorScheme.tertiary
+            },
+        )
+        Text(
+            text = stringResource(R.string.home_progress_percent, percent),
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

@@ -53,6 +53,7 @@ import com.legomanager.app.ui.components.ColorDot
 import com.legomanager.app.ui.components.LegoBottomBar
 import com.legomanager.app.ui.components.MainTab
 import com.legomanager.app.ui.components.SetImage
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -132,6 +133,20 @@ fun MissingPartsScreen(
             ) {
                 CircularProgressIndicator()
             }
+
+            state.error -> MissingEmptyState(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                title = stringResource(R.string.missing_load_error),
+                hint = null,
+                iconTint = MaterialTheme.colorScheme.error,
+                action = {
+                    Button(onClick = viewModel::retry) {
+                        Text(stringResource(R.string.action_retry))
+                    }
+                },
+            )
 
             state.trackedSetCount == 0 -> MissingEmptyState(
                 modifier = Modifier
@@ -224,7 +239,7 @@ private fun MissingSummaryCard(
 private fun MissingPartRow(part: MissingPart) {
     val occurrenceTemplate = stringResource(R.string.missing_occurrence)
     val occurrenceText = part.occurrences.joinToString(", ") { occurrence ->
-        String.format(occurrenceTemplate, occurrence.setNum, occurrence.missingQty)
+        String.format(Locale.US, occurrenceTemplate, occurrence.setNum, occurrence.missingQty)
     }
     Column(
         modifier = Modifier

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and below: keep the auto backup small by excluding the
+     ~52 MiB read-only catalog; it is restored from the APK asset anyway. -->
+<full-backup-content>
+    <exclude domain="file" path="catalog.db" />
+    <exclude domain="file" path="catalog.db.tmp" />
+</full-backup-content>

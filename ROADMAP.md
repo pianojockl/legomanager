@@ -52,22 +52,44 @@ schöne, offline-first Android-App (Kotlin/Compose, Material 3).
 
 ---
 
-## 1. Stand des Repos (Baseline)
+## 1. Stand des Repos (M1–M4 umgesetzt, 2026-12-23)
 
-| Vorhanden | Fehlt noch |
+| Bereich | Status |
 |---|---|
-| `PLAN.md` (vollständige Spezifikation) | `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties` |
-| `docs/analyse-apk.md` (Analyse des Vorbilds) | `app/` (kompletter App-Code), `tools/` (Python-Pipeline) |
-| `.gitignore` (fertig konfiguriert) | `.github/workflows/android.yml` |
-| Gradle-Wrapper 9.9.3 (Jar + Properties konsistent) | `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md` |
-| Remotes `github` (public) + `origin` (gitta) | Roadmap-Abarbeitungsfortschritt |
+| Doku | `PLAN.md`, `ROADMAP.md`, `docs/analyse-apk.md`, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md` |
+| Katalogpipeline | `tools/build_catalog.py` + 8 Unit-Tests, deterministisch, echte Daten 13,88 MiB (29.001 Sets, 1.261.142 Teilezeilen) |
+| App (MVP komplett) | Suche, „Meine Sets“, Set-Detail mit +/−/✓-Zählern, Filter, Bookmark, aggregierte „Fehlende Teile“ mit Kopieren/Teilen, About, Hell/Dunkel, Deutsch/Englisch |
+| Persistenz | Room `progress.db` (getrennt vom gebundelten Katalog `catalog.db.gz.bin`) |
+| CI | Katalog-Build, Python-Tests, Smoke-Checks, `assembleRelease testDebugUnitTest lintDebug`, Minify + Mapping, Rolling-Release `latest` |
 
-Toolchain (bereits in PLAN.md verankert, an `photoz`/`giteahub` angeglichen):
-AGP 9.5.3 (integriertes Kotlin, **kein** `org.jetbrains.kotlin.android`),
-Kotlin 2.5.0 über das Compose-Plugin (hebt die Built-in-KGP-Version an, weil
-Coil 3.7.0 `kotlin-stdlib` 2.5.0 verlangt), KSP 2.3.16, Compose BOM
-2026.12.00, compileSdk 37.2, targetSdk 37, minSdk 26, Room 2.8.5,
-Coil 3.7.0, JVM 17, CI mit Temurin 21.
+Toolchain: AGP 9.5.3 (integriertes Kotlin, **kein**
+`org.jetbrains.kotlin.android`), Kotlin 2.5.0 über das Compose-Plugin (hebt
+die Built-in-KGP-Version an, weil Coil 3.7.0 `kotlin-stdlib` 2.5.0 verlangt),
+KSP 2.3.16, Compose BOM 2026.12.00, compileSdk 37.2, targetSdk 37,
+minSdk 26, Room 2.8.5, Coil 3.7.0, JVM 17, CI mit Temurin 21.
+
+---
+
+## 1.1 Code-Review 2026-12-23 (nach M4)
+
+**Gesamteindruck:** solide MVP-Basis — saubere Schichtung
+(data/domain/ui), deterministische Pipeline, R8 ab Beginn, CI-Qualitätsgate,
+beide Sprachen, keine kritischen Fehler gefunden. Die folgenden Punkte wurden
+gefunden; die ersten fünf sind bereits behoben (Commit „code review fixes“).
+
+| # | Befund | Status |
+|---|---|---|
+| 1 | Suchergebnisse zeigten bei bereits verfolgten Sets keinen Fortschritt/Hinweis (PLAN.md 3.7 verlangt das) | ✅ behoben: `SetCard` bekommt optionales `TrackedSet` und zeigt Fortschrittsbalken + „X fehlen/Vollständig“ |
+| 2 | Missing-Screen hatte keinen Fehlerzustand; nach einem Flow-Fehler blieb „Noch keine Sets verfolgt“ stehen | ✅ behoben: `MissingViewModel.retry()` + Fehler-UI mit Retry-Button |
+| 3 | Auto-Backup würde versuchen, die ~52 MiB `catalog.db` zu sichern (Android-Backup-Limit 25 MiB) | ✅ behoben: `backup_rules.xml` / `data_extraction_rules.xml` schließen Katalog (+ `.tmp`) aus, `progress.db` bleibt gesichert |
+| 4 | `ProgressDao.upsertTracked` war ungenutzt (totes API-Risiko) | ✅ behoben: entfernt |
+| 5 | `aggregateMissing`-Sortierung war ungetestet | ✅ behoben: JUnit-Test Name→Farbe ergänzt (6 Tests gesamt) |
+| 6 | Detail-VM loggt fehlgeschlagene Writes nur; UI kann von Room abweichen | ⏳ M5: Snackbar/Fehlerindikator + Retry für persistente Writes |
+| 7 | Home-VM ignoriert Fehler im `observeTrackedSets`-Flow still (letzter Stand bleibt) | ⏳ M5: Fehlerzustand + Retry analog Missing-Screen |
+| 8 | `missingAsText` liefert immer deutschen Text, auch bei englischer UI | ⏳ M5: Formatierung in lokalisierte UI-Schicht verschieben |
+| 9 | `ProgressDatabase` exportiert kein Schema; Migrationen sind bei Version 2 blind | ⏳ M5: `exportSchema = true` + Schema-Verzeichnis + Migration-Test |
+| 10 | Coil nutzt Default-Caches; bei sehr langen Listen keine explizite Cache-Größe/Fehler-Placeholder-Politik | ⏳ M6: eigenen `ImageLoader` mit definierten Limits konfigurieren |
+| 11 | Beobachtungs-Flows laden bei jedem Klick alle verfolgten Sets neu (durch Katalog-Cache abgefedert) | ⏳ M6: feinkörnigeres Update/Debounce messen, nur optimieren wenn nötig |
 
 ---
 
@@ -451,9 +473,12 @@ Aufgaben (priorisiert):
    geplant“).
 3. Sortier-/Filteroptionen (Meine Sets nach Jahr/Fortschritt; Teile nach
    Menge/Farbe), Long-Press `+` = +10.
-4. README komplett (Features, Screenshots optional, Installation, CI,
+4. Review-Nacharbeiten (Abschnitt 1.1): Detail-Writes mit Fehler-UI + Retry,
+   Home-Flow-Fehler sichtbar machen, `missingAsText` lokalisieren,
+   Room-Schema exportieren + Migration-Test vor Version 2.
+5. README komplett (Features, Screenshots optional, Installation, CI,
    Attribution, Lizenzhinweis Katalogdaten).
-5. Optional: Robolectric-DAO-Tests; Katalog-Rebuild per CI-Schedule (cron).
+6. Optional: Robolectric-DAO-Tests; Katalog-Rebuild per CI-Schedule (cron).
 
 Abnahme: je Feature grüne CI + kurzer Nutzertest; Backup rundum
 (Export → App-Daten löschen → Import → Fortschritt identisch).
@@ -461,6 +486,9 @@ Abnahme: je Feature grüne CI + kurzer Nutzertest; Backup rundum
 ### M6 — Optional / langfristig
 
 - „Appears in“: in welchen verfolgten Sets ein Teil vorkommt (lokale Query).
+- Review-Nacharbeiten (Abschnitt 1.1): eigenen `ImageLoader` mit definierten
+  Speicher-/Disk-Cache-Limits; Beobachtungs-Flows nur messbar optimieren,
+  wenn Listen spürbar ruckeln.
 - FTS5/Katalogsuche-Verfeinerung, dynamische Farbe als Settings-Toggle,
   Tablet-Zweispalten-Layout, geteilte Element-Übergänge.
 - Minifiguren, Alternativ-Builds (Daten wären im Katalog ergänzbar).

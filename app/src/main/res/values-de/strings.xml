@@ -60,6 +60,7 @@
     <string name="missing_clip_label">Fehlende LEGO-Teile</string>
     <string name="missing_share_subject">Fehlende LEGO-Teile</string>
     <string name="missing_empty_no_sets_title">Noch keine Sets verfolgt</string>
+    <string name="missing_load_error">Fehlende Teile konnten nicht geladen werden.</string>
     <string name="missing_empty_no_sets_hint">Verfolge ein Set und erfasse gefundene Teile, um zu sehen, was noch fehlt.</string>
     <string name="missing_go_to_sets">Zu den Sets</string>
     <string name="missing_empty_all_complete">Alle Teile deiner Sets sind vollständig.</string>
