@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.legomanager.app.data.LegoRepository
 import com.legomanager.app.data.catalog.SetSummary
+import com.legomanager.app.domain.TrackedSet
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -12,12 +13,14 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class HomeUiState(
     val query: String = "",
     val results: List<SetSummary> = emptyList(),
+    val trackedSets: List<TrackedSet> = emptyList(),
     val searching: Boolean = false,
     val error: Boolean = false,
 )
@@ -28,6 +31,20 @@ class HomeViewModel(private val repository: LegoRepository) : ViewModel() {
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     private var searchJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            try {
+                repository.observeTrackedSets().collect { trackedSets ->
+                    _uiState.update { it.copy(trackedSets = trackedSets) }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Keep the last known tracked sets on transient failures.
+            }
+        }
+    }
 
     fun onQueryChange(newQuery: String) {
         if (_uiState.value.query == newQuery) return

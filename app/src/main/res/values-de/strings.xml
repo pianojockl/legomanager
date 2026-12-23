@@ -15,10 +15,34 @@
     <string name="home_my_sets">Meine Sets</string>
     <string name="home_empty_hint">Suche nach einer Set-Nummer (z. B. 6939-1) oder einem Namen.</string>
     <string name="home_no_results">Keine Sets gefunden</string>
+    <string name="home_tracked_complete">Vollständig</string>
+    <string name="home_tracked_missing">%1$d Teile fehlen</string>
+    <string name="home_progress_percent">%1$d %%</string>
 
     <string name="set_parts_count">%1$d Teile</string>
     <string name="set_image_description">Bild von %1$s</string>
+    <string name="part_image_description">Bild von %1$s</string>
     <string name="set_not_found">Set nicht gefunden</string>
-    <string name="set_detail_placeholder_title">Teileliste folgt bald</string>
-    <string name="set_detail_placeholder_body">Teileliste und Fortschrittsverwaltung folgen in der nächsten Version.</string>
+
+    <string name="detail_load_error">Set konnte nicht geladen werden.</string>
+    <string name="detail_bookmark_add">Set verfolgen</string>
+    <string name="detail_bookmark_remove">Nicht mehr verfolgen</string>
+    <string name="detail_untrack_title">Set entfernen?</string>
+    <string name="detail_untrack_message">Der Fortschritt für dieses Set wird gelöscht.</string>
+    <string name="detail_remove">Entfernen</string>
+    <string name="detail_cancel">Abbrechen</string>
+    <string name="detail_progress_summary">%1$d von %2$d Teilen gefunden · %3$d %%</string>
+    <string name="detail_missing_count">%1$d Teile fehlen</string>
+    <string name="detail_all_found">Alle Teile gefunden</string>
+    <string name="detail_no_parts">Keine Teileliste verfügbar</string>
+    <string name="detail_filter_all">Alle</string>
+    <string name="detail_filter_missing">Fehlend</string>
+    <string name="detail_filter_complete">Vollständig</string>
+    <string name="detail_complete_count">%1$d komplett / %2$d Positionen</string>
+    <string name="detail_no_missing">Alle Teile dieses Sets sind vollständig.</string>
+    <string name="detail_no_complete">Noch keine Teile vollständig.</string>
+    <string name="detail_decrement">Menge verringern</string>
+    <string name="detail_increment">Menge erhöhen</string>
+    <string name="detail_mark_complete">Als vollständig markieren</string>
+    <string name="detail_mark_unfound">Gefundene Menge zurücksetzen</string>
 </resources>

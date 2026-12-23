@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -17,6 +18,7 @@ import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +37,10 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.legomanager.app.R
 import com.legomanager.app.data.catalog.SetSummary
+import com.legomanager.app.domain.TrackedSet
+import com.legomanager.app.domain.calculateSetProgress
+import com.legomanager.app.ui.theme.successColor
+import kotlin.math.roundToInt
 
 @Composable
 fun SetImage(
@@ -110,20 +116,107 @@ fun SetCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                val partsText = set.numParts?.let { stringResource(R.string.set_parts_count, it) }
-                val meta = listOfNotNull(
-                    set.year?.toString(),
-                    set.themeName?.takeIf { it.isNotBlank() },
-                    partsText,
-                ).joinToString(" · ")
-                if (meta.isNotEmpty()) {
+                SetMetaText(set = set)
+            }
+        }
+    }
+}
+
+@Composable
+fun TrackedSetCard(
+    trackedSet: TrackedSet,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val set = trackedSet.set
+    val progress = calculateSetProgress(trackedSet.totalRequired, trackedSet.totalFound)
+    val percent = (progress * 100).roundToInt()
+    val complete = trackedSet.totalRequired > 0 && trackedSet.missingQty == 0
+
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SetImage(
+                imgUrl = set.imgUrl,
+                contentDescription = stringResource(R.string.set_image_description, set.name),
+                modifier = Modifier.size(width = 96.dp, height = 72.dp),
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = set.setNum,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = set.name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                SetMetaText(set = set)
+                Spacer(Modifier.height(6.dp))
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(4.dp)),
+                    color = if (complete) successColor() else MaterialTheme.colorScheme.primary,
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+                ) {
                     Text(
-                        text = meta,
+                        text = if (complete) {
+                            stringResource(R.string.home_tracked_complete)
+                        } else {
+                            stringResource(R.string.home_tracked_missing, trackedSet.missingQty)
+                        },
                         style = MaterialTheme.typography.bodySmall,
+                        color = if (complete) {
+                            successColor()
+                        } else {
+                            MaterialTheme.colorScheme.tertiary
+                        },
+                    )
+                    Text(
+                        text = stringResource(R.string.home_progress_percent, percent),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SetMetaText(set: SetSummary) {
+    val partsText = set.numParts?.let { stringResource(R.string.set_parts_count, it) }
+    val meta = listOfNotNull(
+        set.year?.toString(),
+        set.themeName?.takeIf { it.isNotBlank() },
+        partsText,
+    ).joinToString(" · ")
+    if (meta.isNotEmpty()) {
+        Text(
+            text = meta,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

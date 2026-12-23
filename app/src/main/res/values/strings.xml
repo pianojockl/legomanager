@@ -15,10 +15,34 @@
     <string name="home_my_sets">My sets</string>
     <string name="home_empty_hint">Search for a set number (e.g. 6939-1) or a name.</string>
     <string name="home_no_results">No sets found</string>
+    <string name="home_tracked_complete">Complete</string>
+    <string name="home_tracked_missing">%1$d parts missing</string>
+    <string name="home_progress_percent">%1$d %%</string>
 
     <string name="set_parts_count">%1$d parts</string>
     <string name="set_image_description">Image of %1$s</string>
+    <string name="part_image_description">Image of %1$s</string>
     <string name="set_not_found">Set not found</string>
-    <string name="set_detail_placeholder_title">Part list coming soon</string>
-    <string name="set_detail_placeholder_body">Part list and progress tracking follow in the next version.</string>
+
+    <string name="detail_load_error">Could not load set.</string>
+    <string name="detail_bookmark_add">Track set</string>
+    <string name="detail_bookmark_remove">Stop tracking</string>
+    <string name="detail_untrack_title">Remove set?</string>
+    <string name="detail_untrack_message">Progress for this set will be deleted.</string>
+    <string name="detail_remove">Remove</string>
+    <string name="detail_cancel">Cancel</string>
+    <string name="detail_progress_summary">%1$d of %2$d parts found · %3$d %%</string>
+    <string name="detail_missing_count">%1$d parts missing</string>
+    <string name="detail_all_found">All parts found</string>
+    <string name="detail_no_parts">No part list available</string>
+    <string name="detail_filter_all">All</string>
+    <string name="detail_filter_missing">Missing</string>
+    <string name="detail_filter_complete">Complete</string>
+    <string name="detail_complete_count">%1$d complete / %2$d positions</string>
+    <string name="detail_no_missing">All parts of this set are complete.</string>
+    <string name="detail_no_complete">No parts are complete yet.</string>
+    <string name="detail_decrement">Decrease quantity</string>
+    <string name="detail_increment">Increase quantity</string>
+    <string name="detail_mark_complete">Mark all found</string>
+    <string name="detail_mark_unfound">Reset found count</string>
 </resources>

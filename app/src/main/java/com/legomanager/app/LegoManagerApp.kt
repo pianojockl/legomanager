@@ -2,6 +2,7 @@ package com.legomanager.app
 
 import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -9,7 +10,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.legomanager.app.data.LegoRepository
 import com.legomanager.app.ui.StartCatalogGate
-import com.legomanager.app.ui.detail.SetDetailPlaceholderScreen
+import com.legomanager.app.ui.detail.SetDetailScreen
 import com.legomanager.app.ui.home.HomeScreen
 
 @Composable
@@ -33,9 +34,10 @@ fun LegoManagerApp(repository: LegoRepository) {
                 arguments = listOf(navArgument(ARG_SET_NUM) { type = NavType.StringType }),
             ) { backStackEntry ->
                 val rawSetNum = backStackEntry.arguments?.getString(ARG_SET_NUM).orEmpty()
-                SetDetailPlaceholderScreen(
+                val setNum = remember(rawSetNum) { Uri.decode(rawSetNum) }
+                SetDetailScreen(
                     repository = repository,
-                    rawSetNum = rawSetNum,
+                    setNum = setNum,
                     onBack = { navController.popBackStack() },
                 )
             }

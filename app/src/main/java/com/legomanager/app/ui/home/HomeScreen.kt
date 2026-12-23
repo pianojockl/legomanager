@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,6 +37,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.legomanager.app.R
 import com.legomanager.app.data.LegoRepository
 import com.legomanager.app.ui.components.SetCard
+import com.legomanager.app.ui.components.TrackedSetCard
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,9 +96,9 @@ fun HomeScreen(
             }
 
             when {
-                state.query.isBlank() -> HomeEmptyState(
-                    title = stringResource(R.string.home_my_sets),
-                    hint = stringResource(R.string.home_empty_hint),
+                state.query.isBlank() -> TrackedSetsSection(
+                    trackedSets = state.trackedSets,
+                    onSetClick = onSetClick,
                 )
 
                 state.error -> HomeMessage(
@@ -134,7 +136,41 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeEmptyState(title: String, hint: String) {
+private fun TrackedSetsSection(
+    trackedSets: List<com.legomanager.app.domain.TrackedSet>,
+    onSetClick: (String) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        Text(
+            text = stringResource(R.string.home_my_sets),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        if (trackedSets.isEmpty()) {
+            HomeEmptyState(hint = stringResource(R.string.home_empty_hint))
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(
+                    items = trackedSets,
+                    key = { it.set.setNum },
+                ) { tracked ->
+                    TrackedSetCard(
+                        trackedSet = tracked,
+                        onClick = { onSetClick(tracked.set.setNum) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeEmptyState(hint: String) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -149,16 +185,11 @@ private fun HomeEmptyState(title: String, hint: String) {
             tint = MaterialTheme.colorScheme.primary,
         )
         Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(top = 16.dp),
-        )
-        Text(
             text = hint,
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp),
+            modifier = Modifier.padding(top = 16.dp),
         )
     }
 }
