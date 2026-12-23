@@ -343,14 +343,22 @@ Aufgaben:
 6. Push auf beide Remotes, CI grün, `latest`-Release prüfen.
 
 Abnahme:
-- [ ] Python-Tests lokal grün; `build_catalog.py` läuft in CI durch
-      (Katalog-Artefaktgröße im Run-Log notieren, Ziel < 35 MB).
-- [ ] CI: Katalog gebaut, Smoke-Checks ok, `assembleRelease
-      testDebugUnitTest lintDebug` grün.
-- [ ] Rolling-Release existiert;
+- [x] Python-Tests lokal grün; `build_catalog.py` läuft in CI durch
+      (`catalog.db.gz` = 13,88 MiB komprimiert / 51,2 MiB unkomprimiert;
+      29.001 Sets, 1.261.142 `set_parts`-Zeilen; Ziel < 35 MB erfüllt).
+- [x] CI: Katalog gebaut, Smoke-Checks ok, `assembleRelease
+      testDebugUnitTest lintDebug` grün (Run 51427183014).
+- [x] Rolling-Release existiert;
       `https://github.com/pianojockl/legomanager/releases/download/latest/legomanager.apk`
-      liefert eine installierbare APK mit Platzhalter-UI.
-- [ ] `git status` sauber; README/LICENSE/Notices vorhanden.
+      liefert eine installierbare APK mit Platzhalter-UI (15,6 MB inkl.
+      Katalog; `mapping.txt.gz` liegt bei).
+- [x] `git status` sauber; README/LICENSE/Notices vorhanden.
+
+**Hinweis M1:** Kotlin musste von 2.2.10 auf **2.5.0** angehoben werden
+(Compose-Plugin-Version in der Root-`plugins`-Zeile hebt die AGP-9.5-Built-in-
+KGP-Version an), weil Coil 3.7.0 `kotlin-stdlib` 2.5.0 verlangt; KSP dazu auf
+**2.3.16**. Außerdem ist `android.disallowKotlinSourceSets=false` in
+`gradle.properties` nötig (KSP 2.x + AGP-9-Built-in-Kotlin).
 
 ### M2 — Katalog laden & Sets suchen
 

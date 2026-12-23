@@ -37,18 +37,18 @@ Dokumenten.
 - **Commits:** In sinnvollen Schritten auf `main` committen. Nach jedem
   Meilenstein muss der CI-Workflow grün sein.
 
-### Aktueller Repo-Stand (Ausgangspunkt)
+### Aktueller Repo-Stand
 
-Enthalten bzw. bereits angelegt:
-- `PLAN.md` (dieses Dokument), `docs/analyse-apk.md`, `.gitignore`
+M1 ist umgesetzt (siehe [`ROADMAP.md`](ROADMAP.md)):
+- Dokumentation: `PLAN.md`, `ROADMAP.md`, `docs/analyse-apk.md`, `README.md`,
+  `LICENSE` (Apache-2.0), `THIRD_PARTY_NOTICES.md`, `.gitignore`
+- Katalogpipeline: `tools/build_catalog.py` + `tools/tests/test_build_catalog.py`
+- Android-Projekt: `settings.gradle.kts`, `build.gradle.kts`,
+  `gradle.properties`, `gradle/libs.versions.toml`, `app/` (Skeleton,
+  Theme hell/dunkel, adaptives Launcher-Icon, Platzhalter-UI, Deutsch/Englisch)
+- CI: `.github/workflows/android.yml` mit Rolling Release `latest`
 - Gradle-Wrapper: `gradlew` (executable), `gradlew.bat`,
-  `gradle/wrapper/gradle-wrapper.jar` (von Gradle 9.9.3 generiert),
-  `gradle/wrapper/gradle-wrapper.properties` mit
-  `distributionUrl=.../gradle-9.9.3-bin.zip`
-
-Noch **nicht** vorhanden: `settings.gradle.kts`, `build.gradle.kts`,
-`gradle.properties`, `app/`, `tools/`, `.github/workflows/`,
-`LICENSE`, `THIRD_PARTY_NOTICES.md`, `README.md`.
+  `gradle/wrapper/gradle-wrapper.jar` (Gradle 9.9.3)
 
 `git remote -v`:
 - `origin` → `ssh://git@gitta.pianojockl.org:22222/jockl/legomanager.git`
@@ -685,20 +685,23 @@ lokale Android-Toolchain auf FreeBSD erzwingen.
 
 ## 6. Meilensteine mit Abnahmekriterien
 
-### M1 – CI-Grundgerüst + Katalogpipeline
-- [ ] `tools/build_catalog.py` + `tools/tests/test_build_catalog.py`
-- [ ] `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`,
+### M1 – CI-Grundgerüst + Katalogpipeline (abgeschlossen)
+- [x] `tools/build_catalog.py` + `tools/tests/test_build_catalog.py`
+- [x] `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`,
       `app/build.gradle.kts`, Manifest, Theme, Launcher-Icon,
       `MainActivity` mit Platzhalter-Composable („Lego Manager“)
-- [ ] `.github/workflows/android.yml` (inkl. Rolling Release `latest`)
-- [ ] Python-Tests lokal auf FreeBSD grün
-- [ ] CI grün auf GitHub: Katalog wird gebaut, Smoke-Checks ok,
+- [x] `.github/workflows/android.yml` (inkl. Rolling Release `latest`)
+- [x] Python-Tests lokal auf FreeBSD grün
+- [x] CI grün auf GitHub: Katalog wird gebaut, Smoke-Checks ok,
       `assembleRelease testDebugUnitTest lintDebug` laufen, Artifact
       `legomanager-apk` vorhanden
-- [ ] Rolling-Release `latest` existiert und der Direktlink
+- [x] Rolling-Release `latest` existiert und der Direktlink
       `https://github.com/pianojockl/legomanager/releases/download/latest/legomanager.apk`
       liefert eine installierbare (minifizierte, debug-signierte) APK
-- [ ] `git status` sauber (keine `catalog.db.gz`, keine `.catalog-cache`)
+- [x] `git status` sauber (keine `catalog.db.gz`, keine `.catalog-cache`)
+
+**Messpunkt M1:** `catalog.db.gz` = 13,88 MiB (51,2 MiB roh), 29.001 Sets,
+1.261.142 `set_parts`-Zeilen; APK 15,6 MB inkl. Katalog und Mapping.
 
 **Abnahme:** APK über den Rolling-Release-Direktlink herunterladbar und
 installierbar; App startet mit Platzhalter-UI.
