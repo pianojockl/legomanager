@@ -41,42 +41,52 @@ Enthalten bzw. bereits angelegt:
 - Gradle-Wrapper: `gradlew` (executable), `gradlew.bat`,
   `gradle/wrapper/gradle-wrapper.jar` (von Gradle 9.9.3 generiert),
   `gradle/wrapper/gradle-wrapper.properties` mit
-  `distributionUrl=.../gradle-8.13-bin.zip`
+  `distributionUrl=.../gradle-9.9.3-bin.zip`
 
 Noch **nicht** vorhanden: `settings.gradle.kts`, `build.gradle.kts`,
-`gradle.properties`, `app/`, `tools/`, `.github/workflows/`.
+`gradle.properties`, `app/`, `tools/`, `.github/workflows/`,
+`LICENSE`, `THIRD_PARTY_NOTICES.md`, `README.md`.
 
-`git remote -v` zeigt aktuell `origin ssh://git@gitta.pianojockl.org:22222/jockl/legomanager.git`.
-Der Workflow muss trotzdem als Standard-GitHub-Actions-Workflow unter
-`.github/workflows/` liegen (das Repo wird für CI zu GitHub gepusht bzw.
-gespiegelt). Falls das Remote anders konfiguriert ist, bleibt die Datei
-unverändert.
+`git remote -v`:
+- `origin` → `ssh://git@gitta.pianojockl.org:22222/jockl/legomanager.git`
+  (Push mit dem SSH-Key `opencode-s1`, z. B. über Host-Alias
+  `gitta-opencode` oder `GIT_SSH_COMMAND='ssh -F ~/.ssh/config -o IdentitiesOnly=yes -i ~/.ssh/opencode-s1'`)
+- `github` → `https://github.com/pianojockl/legomanager.git`
+  (öffentliches Repo; GitHub Actions ist die CI)
+
+Der Workflow liegt als Standard-GitHub-Actions-Workflow unter
+`.github/workflows/` und nutzt die in den Nachbarprojekten (`photoz`,
+`giteahub`) bewährten Action-Versionen. Nach jedem Push auf `main` bzw.
+`github` muss der CI-Lauf grün sein.
 
 ---
 
 ## 1. Architekturentscheidungen (verbindlich)
 
 - **App:** eine Modulstruktur `:app`, Package/Namespace `com.legomanager.app`,
-  App-Name „Lego Manager“, `minSdk = 26`, `compileSdk = 36`, `targetSdk = 36`.
+  App-Name „Lego Manager“, `minSdk = 26`, `compileSdk = 37.2` (Release 37,
+  Minor 2), `targetSdk = 37`.
 - **Stack:** Kotlin + Jetpack Compose + Material 3, Navigation Compose,
   ViewModel/StateFlow, Coroutines, Coil 3 (Bilder), Room + KSP (Nutzerdaten),
   `SQLiteDatabase` read-only für den Katalog.
-- **Versionen (in CI verifiziert verfügbar, Stand 2026-12):**
-  - Gradle Wrapper: **8.13**
-  - Android Gradle Plugin: **8.13.2**
-  - Kotlin (Android + Compose-Compiler-Plugin): **2.2.20**
-  - KSP: **2.2.20-2.0.4**
-  - Compose BOM: **2025.12.01**; `material3`, `material-icons-extended`,
+- **Versionen (an die bewährten Nachbarprojekte `photoz`/`giteahub` angeglichen, Stand 2026-12):**
+  - Gradle Wrapper: **9.9.3**
+  - Android Gradle Plugin: **9.5.3** (mit integriertem Kotlin; kein separates
+    `org.jetbrains.kotlin.android`-Plugin anwenden)
+  - Kotlin (Compose-Compiler-Plugin): **2.2.10**
+  - KSP: **2.2.10-2.0.2**
+  - Compose BOM: **2026.12.00** (benötigt mindestens API 37.1, daher
+    `compileSdk = 37.2`); `material3`, `material-icons-extended`,
     `ui-tooling-preview`, `debugImplementation ui-tooling`
   - `androidx.core:core-ktx`: **1.19.1**
-  - `androidx.activity:activity-compose`: **1.12.4**
+  - `androidx.activity:activity-compose`: **1.13.0**
   - `androidx.lifecycle:lifecycle-runtime-ktx`,
-    `lifecycle-viewmodel-compose`: **2.10.0**
+    `lifecycle-viewmodel-compose`: **2.11.1**
   - `androidx.navigation:navigation-compose`: **2.10.2**
   - `androidx.room:room-runtime`, `room-ktx`: **2.8.5**;
     KSP `androidx.room:room-compiler:2.8.5`
   - `io.coil-kt.coil3:coil-compose`, `coil-network-okhttp`: **3.7.0**
-  - JUnit 4 für Unit-Tests
+  - JUnit 4 für Unit-Tests (4.13.2)
   - Java/Kotlin-Ziel: JVM 17; CI läuft mit Temurin JDK 21
 - **Katalog:** Read-only-SQLite-Datei `catalog.db.gz` als Asset; wird beim
   ersten Start (oder nach App-Update) nach `filesDir/catalog.db` entpackt.
@@ -265,10 +275,10 @@ Bild/Element-ID speichern); erst dann über weitere Normalisierung nachdenken.
   `rootProject.name = "LegoManager"`, `include(":app")`.
 
 **Root `build.gradle.kts`**
-- Plugins mit `apply false`: `com.android.application` 8.13.2,
-  `org.jetbrains.kotlin.android` 2.2.20,
-  `org.jetbrains.kotlin.plugin.compose` 2.2.20,
-  `com.google.devtools.ksp` 2.2.20-2.0.4.
+- Plugins mit `apply false` (analog `photoz`): `com.android.application` 9.5.3,
+  `org.jetbrains.kotlin.plugin.compose` 2.2.10,
+  `com.google.devtools.ksp` 2.2.10-2.0.2.
+  Kein `org.jetbrains.kotlin.android` (AGP 9 bringt Kotlin integriert mit).
 
 **`gradle.properties`**
 ```properties
@@ -280,11 +290,12 @@ android.nonTransitiveRClass=true
 
 **`app/build.gradle.kts`**
 - `namespace = "com.legomanager.app"`, `applicationId = "com.legomanager.app"`,
-  `versionCode = 1`, `versionName = "0.1.0"`, compile/target 36, min 26.
-- `compileOptions` + `kotlinOptions`/compilerOptions JVM 17.
+  `versionCode = 1`, `versionName = "0.1.0"`, `minSdk = 26`, `targetSdk = 37`,
+  `compileSdk = 37` mit `minorApiLevel = 2` (AGP-9-DSL wie in `photoz`).
+- `compileOptions` JVM 17 (AGP-9-eigene Kotlin-Konfiguration analog `photoz`).
 - `buildFeatures { compose = true; buildConfig = true }` (BuildConfig für
   Katalog-Extraktionsversion).
-- Abhängigkeiten wie in Abschnitt 1; `implementation(platform("androidx.compose:compose-bom:2025.12.01"))`.
+- Abhängigkeiten wie in Abschnitt 1; `implementation(platform("androidx.compose:compose-bom:2026.12.00"))`.
 - `packaging.resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"`.
 - Keine `local.properties` einchecken.
 
@@ -581,40 +592,51 @@ Nach `build_catalog.py` im CI optional per Python:
 
 ## 5. GitHub Actions Workflow (`.github/workflows/android.yml`)
 
-Trigger: `push`, `pull_request`, `workflow_dispatch`.
-Job `build` auf `ubuntu-latest`, `permissions: contents: read`.
-Schritte (Reihenfolge):
+Trigger: `push` auf `main` und Tags `v*`, `pull_request`, `workflow_dispatch`.
+Job `build` auf `ubuntu-latest`, `timeout-minutes: 30`,
+`permissions: contents: write` (für Releases bei Tags), Concurrency-Gruppe
+wie in den Nachbarprojekten (`cancel-in-progress: true`).
+Schritte (Reihenfolge, Action-Versionen wie in `photoz`/`giteahub`):
 
-1. `actions/checkout@v4`
-2. `actions/setup-java@v4` mit `distribution: temurin`, `java-version: '21'`,
-   `cache: gradle` (oder `gradle/actions/setup-gradle@v4`)
-3. `android-actions/setup-android@v3`
-4. SDK-Komponenten: `yes | sdkmanager --licenses > /dev/null 2>&1 || true` und
-   `sdkmanager "platforms;android-36" "build-tools;36.0.0"`
-5. Cache für `.catalog-cache` (`actions/cache@v4`), Key z. B.
+1. `actions/checkout@v7`
+2. `actions/setup-java@v6` mit `distribution: temurin`, `java-version: "21"`
+3. `gradle/actions/setup-gradle@v6`
+4. `android-actions/setup-android@v4`
+5. SDK-Komponenten: `sdkmanager --install "platforms;android-37.2"
+   "build-tools;36.0.0" "platform-tools"`
+6. Cache für den Debug-Keystore (`actions/cache@v6`, Pfad
+   `~/.android/debug.keystore`, Key `debug-keystore-v1`), damit Debug-APKs
+   über bestehende Installationen aktualisiert werden können.
+7. Cache für `.catalog-cache` (`actions/cache@v6`), Key z. B.
    `catalog-v1-${{ runner.os }}-${{ github.run_id }}` mit Restore-Key
    `catalog-v1-${{ runner.os }}-` (oder key nach Kalenderwoche/Tag; Cache
    darf veralten, `build_catalog.py` lädt fehlende Dateien nach).
-6. `python3 tools/build_catalog.py --cache-dir .catalog-cache --output app/src/main/assets/catalog.db.gz`
-7. `python3 -m unittest discover -s tools/tests -v`
-8. Katalog-Smoke-Checks (siehe Abschnitt 4) – z. B. inline `python3 - <<'PY'`.
-9. `./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon --stacktrace`
-   (ggf. `gradle/actions/setup-gradle@v4` davor; Wrapper bleibt die Quelle
-   der Gradle-Version).
-10. `actions/upload-artifact@v4`:
-    - Name `legomanager-debug-apk`
-    - Pfad `app/build/outputs/apk/debug/app-debug.apk`
-    - `if-no-files-found: error`
+8. `python3 tools/build_catalog.py --cache-dir .catalog-cache --output app/src/main/assets/catalog.db.gz`
+9. `python3 -m unittest discover -s tools/tests -v`
+10. Katalog-Smoke-Checks (siehe Abschnitt 4) – z. B. inline `python3 - <<'PY'`.
+11. `./gradlew assembleDebug testDebugUnitTest lintDebug` (Wrapper bleibt die
+    Quelle der Gradle-Version).
+12. Versioniertes APK sammeln: `versionName` aus `app/build.gradle.kts` lesen,
+    nach `dist/legomanager-<version>-debug.apk` kopieren.
+13. `actions/upload-artifact@v7`:
+    - Name `legomanager-debug`
+    - Pfad `dist/*.apk`
+    - `if-no-files-found: error`, `retention-days: 30`
+14. Bei Tags `v*`: `gh release create "$GITHUB_REF_NAME" dist/*.apk
+    --title "Lego Manager $GITHUB_REF_NAME" --generate-notes`
+    (`GH_TOKEN: ${{ github.token }}`); Release-Signing über Secrets erst später.
 
-Optional/nice-to-have (nicht blockierend): bei Git-Tags (`v*`) ein GitHub
-Release mit dem Debug-APK anhängen; Release-Signing über Secrets erst später.
+**Wichtig für den Agenten:** Nach dem Anlegen des Workflows sofort nach
+GitHub pushen (Remote `github`) und CI-Ergebnis abwarten/prüfen. Zusätzlich
+wird `main` nach gitta gepusht (`origin`, SSH-Key `opencode-s1`). Keine
+lokale Android-Toolchain auf FreeBSD erzwingen.
 
-**Wichtig für den Agenten:** Nach dem Anlegen des Workflows sofort pushen
-(bzw. Workflow triggern) und CI-Ergebnis abwarten/prüfen. Falls das aktuelle
-Remote kein GitHub-Actions ausführt, wenigstens lokal per Python/YAML-Syntax
-prüfen und den Workflow als Standard-GitHub-Actions-Datei ablegen; der
-Nutzer wird das Repo zu GitHub pushen. Keine lokale Android-Toolchain auf
-FreeBSD erzwingen.
+### Lizenz und Attribution (öffentliches Repo)
+- `LICENSE` (analog Nachbarprojekte Apache-2.0, falls nicht anders gewünscht)
+  und `THIRD_PARTY_NOTICES.md` anlegen; darin Rebrickable-Bulk-Downloads,
+  AndroidX/Compose/Room/Coil/Kotlin und JUnit aufführen.
+- In der App sichtbare Rebrickable-Attribution und Disclaimer „Kein offizielles
+  LEGO-Produkt.“ (siehe Abschnitt 3.7).
 
 ---
 
@@ -627,8 +649,9 @@ FreeBSD erzwingen.
       `MainActivity` mit Platzhalter-Composable („Lego Manager“)
 - [ ] `.github/workflows/android.yml`
 - [ ] Python-Tests lokal auf FreeBSD grün
-- [ ] CI grün: Katalog wird gebaut, Unit-Tests/Lint/`assembleDebug` laufen,
-      Artifact `legomanager-debug-apk` vorhanden
+- [ ] CI grün auf GitHub: Katalog wird gebaut, Unit-Tests/Lint/`assembleDebug`
+      laufen, Artifact `legomanager-debug` mit
+      `legomanager-<version>-debug.apk` vorhanden
 - [ ] `git status` sauber (keine `catalog.db.gz`, keine `.catalog-cache`)
 
 **Abnahme:** CI-Artifact herunterladbar; APK startet mit Platzhalter-UI.
@@ -712,7 +735,8 @@ summierte Mengen und Set-Herkunft; Kopierfunktion liefert lesbaren Text.
 
 ## 8. Definition of Done (MVP)
 
-1. CI baut bei jedem Push ein Debug-APK als Artifact; Arbeit auf FreeBSD
+1. CI auf GitHub Actions (`pianojockl/legomanager`, public) baut bei jedem
+   Push ein versioniertes Debug-APK als Artifact; Arbeit auf FreeBSD
    benötigt kein lokales Android-SDK.
 2. App startet, entpackt Katalog, Suche funktioniert offline; Bilder laden
    mit Cache/Platzhalter.
