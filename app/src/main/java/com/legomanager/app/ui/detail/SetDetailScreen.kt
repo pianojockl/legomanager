@@ -280,7 +280,7 @@ fun SetDetailScreen(
                 onFilterChange = viewModel::setFilter,
                 onSortChange = viewModel::setSort,
                 onIncrement = viewModel::increment,
-                onIncrementByTen = viewModel::incrementByTen,
+                onIncrementByTen = { viewModel.incrementByTen(it, 10) },
                 onDecrement = viewModel::decrement,
                 onToggleComplete = viewModel::toggleComplete,
                 onPartLongClick = { selectedPart = it },
