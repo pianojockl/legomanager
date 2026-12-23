@@ -127,8 +127,8 @@ einer geklärten Mapping-Datenquelle/-Lizenz sinnvoll (M6-Option).
 ### Offene Follow-ups aus 1.2
 - [ ] Nutzer-Feedback vom Gerät: WebView-Kamera-Freigabe funktioniert auf
       Zielgerät (ansonsten Browser-Fallback nutzen und WebView-Debugging).
-- [ ] Optional M6: nativer Scanner (ML Kit + eigene Mapping-Tabelle), nur
-      wenn Codes/Datenquelle und Lizenz geklärt sind.
+- [ ] M6b: nativer Offline-Scanner mit L-Scan-Daten (MIT) + CameraX/ML Kit,
+      WebView bleibt Fallback; siehe M6b.
 
 ---
 
@@ -546,20 +546,183 @@ produzierte in CI intermittierend einen leeren JSON-Fehler
 1 Minute langsamer, akzeptabel). Room-Schemas werden zusätzlich als
 CI-Artefakt `room-schemas` hochgeladen.
 
-### M6 — Optional / langfristig
+### M6 — Redundanz, nativer Scanner & Einkaufsassistent (Recherche 2026-12-24)
+
+Rechercheergebnisse als Grundlage (alle Quellen in `THIRD_PARTY_NOTICES.md`
+zu führen, Keys niemals einbetten, keine Marktplätze scrapen):
+
+- **Rebrickable** bleibt Primärquelle: tägliche Bulk-CSVs, kostenlos auch
+  kommerziell mit Attribution, API überlastet/Scraping verboten. Downloads
+  enthalten bereits `part_mappings.csv`, `color_mappings.csv`,
+  `set_mappings.csv` mit **BL/BO/LE/LD-IDs** — bisher ungenutzt.
+- **BrickOwl:** Text-Katalog unter **ODbL v1.0**, API mit Katalog-Cart
+  (`catalog/cart_basic`, 300 Positionen, 100 Requests/Tag, inkl. Versand-
+  Schätzung/Min-Bestellwert, max. 5 Stores) und Preis-Historie; API verlangt
+  Attribution + eigenen User-Agent, **keine Bildlizenz**.
+- **BrickLink:** Store API (OAuth 1.0) mit Katalog, Price Guide, Wanted Lists;
+  **keine** Cart-/Checkout-/Easy-Buy-API und keine echten Versandkosten zum
+  Käufer. Easy Buy nutzt intern 6-Monats-Durchschnittsversand zwischen
+  Ländern und zeigt ihn nicht an.
+- **Brickset API v3:** Metadaten + `getInstructions2` (Anleitungslinks auf
+  LEGO-Server), API-Key nötig, keine Inventare; Fehler nur per Kontaktformular.
+- **LEGO:** offizielle Anleitungs-PDFs/Datenbank, Pick a Brick ohne
+  öffentliche API (CSV/JSON-Upload bis 400 Elemente, Terms verbieten Scraping).
+- **LDraw:** offene Teilebibliothek (CC BY 4.0/CC0, Parts Tracker) für
+  3D/Renderings, keine Stücklisten.
+- **L-Scan** (`github.com/le0pard/lego-scanner`, **MIT**): offener
+  Minifig-Code-Datensatz, statische JSON-API
+  (`https://lego-scanner.leopard.in.ua/api/collections/<slug>.json`), Daten in
+  `src/lib/data/*.json` (`slug`, `name`, `identifiers[{code, factory R/S,
+  year}]`), gemeinschaftlich per PR gepflegt; Series 25–30, D&D, Spider-Verse,
+  F1, Shrek u. a. Bilder im Repo wegen möglicher LEGO-Bildrechte nicht blind
+  bündeln.
+
+Reihenfolge: **a → b → c → d** (a ist Voraussetzung für c; b unabhängig).
+
+#### M6a — Katalog v3: externe Mappings & Anleitungen
+
+Aufgaben:
+1. `tools/build_catalog.py` erweitert um die drei Mapping-CSVs von
+   Rebrickable; Normalisierung auf Tabellen
+   `part_mappings(part_num, system, external_id)`,
+   `color_mappings(color_id, system, external_id)`,
+   `set_mappings(set_num, system, external_id)` mit `system ∈ {BL, BO, LE, LD}`
+   (Original-IDs, ggf. mehrere Zeilen pro Item). Katalog-Schema auf Version 2,
+   `CATALOG_SCHEMA_VERSION = 2`, App entpackt das Asset bei Update neu.
+2. Query-/Repository-Methoden für Mappings (z. B.
+   `getExternalIdsForPart(partNum, colorId)`), damit Detail/Teile-Long-Press
+   echte **BrickLink-/BrickOwl-Links** statt Namenssuche öffnen können.
+   Element-IDs bleiben aus `part_colors.element_ids`.
+3. Anleitungen: Set-Detail-Menü öffnet weiterhin die LEGO-Anleitungsdatenbank,
+   zusätzlich Fallback-Links (Rebrickable Instructions, BrickInstructions)
+   und – falls ein optionaler Brickset-Key in den Einstellungen hinterlegt ist
+   – direkte PDF-Links über `getInstructions2`. Keine PDFs hosten/scrapen.
+4. Tests: Mapping-Import (mehrere Systeme, fehlende IDs), Determinismus,
+   Smoke-Check `6939-1` hat BL-/BO-Mapping; Kataloggröße messen.
+
+Abnahme:
+- [ ] Katalog v2 baut deterministisch; Python-Tests + Smoke-Checks grün;
+      Größe weiterhin < 35 MB.
+- [ ] Teile-Aktionen öffnen BrickLink/BrickOwl mit gemappten IDs; Set-Menü
+      bietet Anleitungs-Fallbacks.
+- [ ] CI grün; `THIRD_PARTY_NOTICES.md` nennt Rebrickable-Mappings.
+
+#### M6b — Nativer Minifig-Scanner (offline, L-Scan-Daten)
+
+Aufgaben:
+1. Neues Python-Tool `tools/build_minifig_codes.py`: lädt die L-Scan-JSONs
+   (Cache, einmal täglich, Fallback `--no-download`) und erzeugt ein
+   deterministisches Asset `minifig_codes.json` (kompakt, ohne Bilder) mit
+   Serien, Namen und Code→Figur-Mapping inkl. Fabrik/Region (R/S) und
+   Quell-/Stand-Metadaten; Build-Skript in CI vor Gradle, Größen-Check.
+2. App: `MinifigScannerScreen` auf **CameraX + ML Kit Barcode/DataMatrix**
+   umstellen; Kamera-Permission wie bisher; Scan-Ergebnis (Name, Serie,
+   Region/Fabrik) + manuelle 7-stellige Code-Eingabe als Fallback; unbekannte
+   Codes sauber anzeigen und Link zu Jay’s Brick Blog anbieten.
+3. L-Scan-WebView/Browser-Fallback behalten (z. B. für neue Serien, bevor
+   das Asset aktualisiert ist); Hinweis „Codes teilweise vorläufig/regionen-
+   abhängig“; Attribution MIT + Link in About/Scanner/Notices.
+4. Unit-Tests für Parser/Matcher (bekannte Codes z. B. Series 25
+   EU `6472866` → Film Noir Detective, Series 28, unbekannter Code);
+   Assets werden über den Katalog-ähnlichen Build-Schritt geprüft.
+
+Abnahme:
+- [ ] Offline-Scan bzw. Codeeingabe liefert korrekte Figur für Series 25/28;
+      unbekannter Code → Fallback-Link, kein Crash.
+- [ ] Keine L-Scan-Bilder im APK (nur Namen/Codes); MIT-Lizenztext + Attribution
+      in App/Notices/README; APK-Größe wächst nur unwesentlich.
+- [ ] CI grün; Python-Tests für den Asset-Build.
+
+#### M6c — „Wo kaufen?“ & Preis-/Versand-Schätzung
+
+Aufgaben:
+1. **Export & Deep-Links (ohne API-Key):**
+   - Fehlende Teile als **BrickLink-Wanted-List-XML** exportieren/teilen.
+   - **Pick-a-Brick-CSV/JSON** (max. 400 Elemente) für LEGO Pick a Brick.
+   - Pro Teil echte Deep-Links (BL/BO/LE) über M6a-Mappings; pro Set
+     BrickLink-Suche/BrickOwl-Suche. Keine Marktplatzdaten scrapen.
+2. **Optionale Provider-Konfiguration** in den Einstellungen (Keys nur lokal
+   gespeichert, nie im Repo/APK): BrickOwl-API-Key, optional BrickLink-
+   Consumer-Key/Token/Secret (OAuth 1.0), optional Brickset-Key; Zielland für
+   Versand (Default aus Locale/Region, änderbar). Leere Einstellungen = nur
+   Export/Links, keine Netzwerk-Calls.
+3. **BrickOwl-Preisvergleich (bevorzugter Schätzungspfad):**
+   - Fehlende Teile (Design-/Farb-IDs oder BOIDs aus Mappings) an
+     `POST /v1/catalog/cart_basic` bzw. `catalog/cart` senden (bis 300
+     Positionen, Zielland, Zustand neu/gebraucht) → Gesamtpreis, `missing`,
+     `cart_id`; Button „Bei BrickOwl öffnen“ →
+     `https://brickowl.com/catalog_cart_load/{cart_id}`.
+   - Hinweis: Schätzung inkl. Versand/Min-Bestellwert, max. 5 Stores, Quoten
+     (100/Tag), Versand teils per Quote; Attribution + Link zu BrickOwl.
+4. **BrickLink-Preisniveau:** optional Price Guide (aktuell im Verkauf /
+   letzte 6 Monate) pro Teil zur Anzeige „ab X €“; Wanted-List-Export + Link
+   zu BrickLink Easy Buy/Auto-select (keine Cart-/Checkout-API). Keine
+   Versandkosten-Behauptung für BrickLink.
+5. **Eigener Optimierer nur als späteres Experiment** (klar gekennzeichnet):
+   Greedy/Beam-Suche oder kleines ILP über Kandidaten-Shops mit Teilepreis +
+   geschätztem Versand pro Shop, Nebenbedingungen Mindestbestellwert,
+   Verfügbarkeit, Zustand, Land; erst wenn Datenqualität/Lizenzfragen geklärt
+   sind. Bis dahin ist BrickOwl-Cart die optimierte Schätzung.
+6. Tests: XML-/CSV-Export deterministisch und valide; Provider-Clients mit
+   Mock (Timeout, 429/Quota, `missing`, keine Keys in Logs); UI-Zustände
+   Laden/Fehler/Retry; keine Secrets in `mapping`/Logs.
+
+Abnahme:
+- [ ] Fehlende Teile → BrickLink-Wunschliste + Pick-a-Brick-Datei + BrickOwl-
+      Link funktionieren; Zielland wählbar.
+- [ ] Mit BrickOwl-Key: Preis inkl. Versand-Schätzung + `missing` + Cart-Link;
+      ohne Key bleiben Export/Links verfügbar (kein Crash, keine versteckten
+      Calls).
+- [ ] Doku: API-Terms, Quoten, Attribution, Datenschutz (Land/Keys lokal);
+      Tests grün; CI grün.
+
+#### M6d — Redundanz pflegen & Open-Data-Beiträge
+
+Aufgaben:
+1. **Daten verbessern in der App:** Links in About/Set-Detail/Teile-Sheet zu
+   Rebrickable-Change-Requests/Set-/Teile-Submission (Login dort nötig),
+   LDraw-Parts-Tracker und L-Scan-PRs; Texte erklären, was zu melden ist
+   (Set-Nummer, Teil, Farbe, Menge, Quelle/Anleitung). Keine automatischen
+   Uploads/Accounts in unserer App.
+2. **Quellen- und Lizenzdoku:** `THIRD_PARTY_NOTICES.md` + README um
+   Rebrickable (Attribution, Bulk erlaubt), BrickOwl (ODbL für Textdaten,
+   API-Terms, keine Bilder), BrickLink (API-Terms), Brickset (API-Key),
+   LDraw (CC BY 4.0/CC0), L-Scan (MIT), LEGO-Anleitungen (nur Links,
+   keine PDFs/Scraping) erweitern; `CONTRIBUTING.md` oder README-Abschnitt
+   „Daten verbessern“ mit konkreten Meldewegen.
+3. **Redundanz-/Audit-Check:** dokumentierter Abgleich (z. B.
+   `tools/audit_catalog.py` mit optionalen Checks: Stichproben gegen
+   Rebrickable-Mappings, Prüfung auf doppelte/fehlende BL/BO/LE-IDs,
+   Kataloggröße, Schema-Version) — lauffähig offline; externe Quellen nur
+   optional mit Key (Brickset/BrickOwl), nie Scraping.
+4. **Datenstand sichtbar:** Katalog-Meta um Quellen-/Build-Stand ergänzen
+   (z. B. `catalog_built_at`/Mapping-Zeitpunkt) und in About anzeigen;
+   Hinweis, dass Katalog-Updates mit App-Updates kommen.
+
+Abnahme:
+- [ ] In-App-Meldewege + README/Notices vollständig; Attribution sichtbar.
+- [ ] Audit-Script läuft lokal/CI (ohne Secrets) und findet die erwarteten
+      Stichproben; Katalog-Meta zeigt Datenstand.
+- [ ] CI grün; keine Secrets/Scraping; `git status` sauber.
+
+#### Weitere optionale Punkte (nicht Teil von M6a–d)
 
 - „Appears in“: in welchen verfolgten Sets ein Teil vorkommt (lokale Query).
-- Set-Browser-Verfeinerung: optional Kategorien nach Jahrzehnten gruppieren
-  oder Geschwister-Kategorien (Blacktron I/II) unter einem Sammelbegriff.
-- Nativer Minifig-Scanner (ML Kit + eigene Mapping-Tabelle) — nur mit
-  geklärter Datenquelle/Lizenz; bis dahin WebView von Jay’s Brick Blog.
-- Review-Nacharbeiten (Abschnitt 1.1): eigenen `ImageLoader` mit definierten
+- Set-Browser-Verfeinerung: Kategorien nach Jahrzehnten gruppieren oder
+  Geschwister-Kategorien (Blacktron I/II) unter einem Sammelbegriff.
+- Review-Nacharbeiten (Abschnitt 1.1): eigener `ImageLoader` mit definierten
   Speicher-/Disk-Cache-Limits; Beobachtungs-Flows nur messbar optimieren,
   wenn Listen spürbar ruckeln.
 - FTS5/Katalogsuche-Verfeinerung, dynamische Farbe als Settings-Toggle,
   Tablet-Zweispalten-Layout, geteilte Element-Übergänge.
 - Minifiguren, Alternativ-Builds (Daten wären im Katalog ergänzbar).
 - Echtes Release-Signing + Play/F-Droid — nur wenn der Nutzer es will.
+
+**Entscheidungen für M6:** API-Keys bleiben optional/nutzerlokal (Standard:
+nur Export/Links, keine Netzwerk-Calls). L-Scan-Bilder werden nicht gebündelt;
+nur Name/Codes. Zielland für Versand kommt aus den Einstellungen (Default
+Locale), BrickOwl ist der bevorzugte Schätzungspfad, BrickLink liefert
+Wunschliste/Preisniveau/Link zu Easy Buy.
 
 ### 5.7 Iterationsbericht (Template)
 
