@@ -31,8 +31,9 @@ Dokumenten.
 - **Nichts Generiertes einchecken:** `app/src/main/assets/catalog.db.gz`, CSVs,
   `.catalog-cache/`, Build-Ausgaben und IDE-Dateien bleiben ignoriert
   (`.gitignore` ist bereits vorhanden).
-- **Sprache:** UI-Texte und interne Doku auf Deutsch; Code/Kommentare dürfen
-  englisch sein.
+- **Sprache:** UI-Texte auf **Deutsch und Englisch** (`res/values/` = Englisch
+  als Default, `res/values-de/` = Deutsch); interne Doku auf Deutsch;
+  Code/Kommentare dürfen englisch sein.
 - **Commits:** In sinnvollen Schritten auf `main` committen. Nach jedem
   Meilenstein muss der CI-Workflow grün sein.
 

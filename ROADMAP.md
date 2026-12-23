@@ -32,7 +32,8 @@ schöne, offline-first Android-App (Kotlin/Compose, Material 3).
    bevor der nächste beginnt.
 4. **Nichts Generiertes committen:** `catalog.db.gz`, `.catalog-cache/`,
    `dist/`, Build-Ausgaben, Keystores, `local.properties`.
-5. **Sprache:** UI-Texte und Doku Deutsch; Code/Kommentare englisch ok.
+5. **Sprache:** UI-Texte Deutsch **und** Englisch (`values/` = Englisch,
+   `values-de/` = Deutsch); Doku Deutsch; Code/Kommentare englisch ok.
 6. **Version pro Iteration:** vor jedem Meilenstein-Abschluss `versionCode`
    um 1 erhöhen (`versionName` nach Gefühl, z. B. `0.2.0` für M2) — so
    installieren Updates sauber über alte Test-Builds.
@@ -598,10 +599,12 @@ kollidierende `latest`-Releases.
 
 ---
 
-## 8. Offene Entscheidungen (kurz beim Nutzer nachfragen, nicht blockieren)
+## 8. Entschiedene Punkte (2026-12-23)
 
-1. **Lizenz:** Apache-2.0 wie `photoz`/`giteahub`? (Standardannahme in M1.)
-2. **Rebrickable-Nutzungsbedingungen:** OK für die Einbindung der
-   Bulk-Downloads in ein öffentliches APK (Attribution gegeben)?
-3. **Dynamic Color (Material You)** später als Toggle (M6) — oder nie?
-4. Nur Deutsch als UI-Sprache — oder irgendwann Englisch dazu?
+1. **Lizenz:** Apache-2.0 (wie `photoz`/`giteahub`), in M1 umgesetzt.
+2. **Rebrickable-Bulk-Downloads:** dürfen in ein öffentliches APK eingebunden
+   werden; Attribution ist in App, `THIRD_PARTY_NOTICES.md` und README
+   sichtbar.
+3. **Dynamic Color (Material You):** ja, als optionaler Toggle in M6.
+4. **UI-Sprachen:** Deutsch **und** Englisch — `res/values/` = Englisch
+   (Default), `res/values-de/` = Deutsch.
