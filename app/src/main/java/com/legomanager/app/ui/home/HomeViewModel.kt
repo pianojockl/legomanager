@@ -17,13 +17,14 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class TrackedSetSort { ADDED, YEAR, PROGRESS }
+enum class TrackedSetSort { ADDED, YEAR, PROGRESS, PROGRESS_LEAST_FIRST }
 
 data class HomeUiState(
     val query: String = "",
     val results: List<SetSummary> = emptyList(),
     val trackedSets: List<TrackedSet> = emptyList(),
     val trackedSort: TrackedSetSort = TrackedSetSort.ADDED,
+    val hideCompleteSets: Boolean = false,
     val trackedError: Boolean = false,
     val searching: Boolean = false,
     val error: Boolean = false,
@@ -63,6 +64,10 @@ class HomeViewModel(private val repository: LegoRepository) : ViewModel() {
 
     fun onSortChange(sort: TrackedSetSort) {
         _uiState.update { it.copy(trackedSort = sort) }
+    }
+
+    fun onHideCompleteSetsChange(hide: Boolean) {
+        _uiState.update { it.copy(hideCompleteSets = hide) }
     }
 
     fun onQueryChange(newQuery: String) {

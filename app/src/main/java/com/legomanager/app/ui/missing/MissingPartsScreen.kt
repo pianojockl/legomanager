@@ -66,6 +66,7 @@ import com.legomanager.app.ui.components.ColorDot
 import com.legomanager.app.ui.components.LegoBottomBar
 import com.legomanager.app.ui.components.MainTab
 import com.legomanager.app.ui.components.SetImage
+import com.legomanager.app.ui.components.ZoomableImageDialog
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -85,6 +86,7 @@ fun MissingPartsScreen(
     val missingTextHeader = stringResource(R.string.missing_text_header)
     val missingTextPieces = stringResource(R.string.missing_text_pieces)
     var showBuySheet by remember { mutableStateOf(false) }
+    var fullscreenImageUrl by remember { mutableStateOf<String?>(null) }
     var buyApiKey by remember { mutableStateOf("") }
     var buyCountry by remember { mutableStateOf("DE") }
     var pendingXml by remember { mutableStateOf<String?>(null) }
@@ -124,6 +126,14 @@ fun MissingPartsScreen(
                 Toast.makeText(context, exportError, Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    if (fullscreenImageUrl != null) {
+        ZoomableImageDialog(
+            imageUrl = fullscreenImageUrl.orEmpty(),
+            contentDescription = null,
+            onDismiss = { fullscreenImageUrl = null },
+        )
     }
 
     if (showBuySheet) {
@@ -354,7 +364,12 @@ fun MissingPartsScreen(
                     key = { "${it.partNum}:${it.colorId}" },
                 ) { part ->
                     Column {
-                        MissingPartRow(part = part)
+                        MissingPartRow(
+                            part = part,
+                            onImageClick = {
+                                part.imgUrl?.let { fullscreenImageUrl = it }
+                            },
+                        )
                         HorizontalDivider(
                             modifier = Modifier.padding(horizontal = 16.dp),
                             color = MaterialTheme.colorScheme.outlineVariant,
@@ -542,7 +557,10 @@ private fun MissingSummaryCard(
 }
 
 @Composable
-private fun MissingPartRow(part: MissingPart) {
+private fun MissingPartRow(
+    part: MissingPart,
+    onImageClick: () -> Unit,
+) {
     val occurrenceTemplate = stringResource(R.string.missing_occurrence)
     val occurrenceText = part.occurrences.joinToString(", ") { occurrence ->
         String.format(Locale.US, occurrenceTemplate, occurrence.setNum, occurrence.missingQty)
@@ -557,6 +575,7 @@ private fun MissingPartRow(part: MissingPart) {
                 imgUrl = part.imgUrl,
                 contentDescription = stringResource(R.string.part_image_description, part.name),
                 modifier = Modifier.size(56.dp),
+                onClick = onImageClick,
             )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {

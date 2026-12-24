@@ -23,11 +23,14 @@
     <string name="home_tracked_missing">%1$d Teile fehlen</string>
     <string name="home_progress_percent">%1$d %%</string>
     <string name="home_tracked_error">Deine Sets konnten nicht geladen werden.</string>
+    <string name="home_hide_complete">Vollständige Sets ausblenden</string>
+    <string name="home_all_complete_hidden">Alle verfolgten Sets sind vollständig. Hake „Vollständige Sets ausblenden“ ab, um sie zu sehen.</string>
 
     <string name="sort_title">Sortieren</string>
     <string name="sort_added">Zuletzt hinzugefügt</string>
     <string name="sort_year">Jahr (neueste zuerst)</string>
     <string name="sort_progress">Fortschritt (meiste zuerst)</string>
+    <string name="sort_progress_least_first">Fortschritt (meiste zuletzt)</string>
     <string name="sort_name">Name</string>
     <string name="sort_quantity">Menge (meiste zuerst)</string>
     <string name="sort_color">Farbe</string>
@@ -58,6 +61,8 @@
     <string name="detail_increment">Menge erhöhen</string>
     <string name="detail_mark_complete">Als vollständig markieren</string>
     <string name="detail_mark_unfound">Gefundene Menge zurücksetzen</string>
+    <string name="detail_all_present">Alle Teile vorhanden</string>
+    <string name="image_close">Bild schließen</string>
     <string name="detail_open_instructions">LEGO-Bauanleitungen öffnen</string>
     <string name="detail_persist_error">Fortschritt konnte nicht gespeichert werden.</string>
     <string name="action_reload">Neu laden</string>

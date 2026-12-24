@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -309,7 +310,9 @@ fun HomeScreen(
                 state.query.isBlank() -> TrackedSetsSection(
                     trackedSets = state.trackedSets,
                     sort = state.trackedSort,
+                    hideCompleteSets = state.hideCompleteSets,
                     trackedError = state.trackedError,
+                    onHideCompleteSetsChange = viewModel::onHideCompleteSetsChange,
                     onRetryTracked = viewModel::retryTrackedSets,
                     onSortChange = viewModel::onSortChange,
                     onSetClick = onSetClick,
@@ -357,25 +360,38 @@ fun HomeScreen(
 private fun TrackedSetsSection(
     trackedSets: List<com.legomanager.app.domain.TrackedSet>,
     sort: TrackedSetSort,
+    hideCompleteSets: Boolean,
     trackedError: Boolean,
+    onHideCompleteSetsChange: (Boolean) -> Unit,
     onRetryTracked: () -> Unit,
     onSortChange: (TrackedSetSort) -> Unit,
     onSetClick: (String) -> Unit,
 ) {
     var sortMenuExpanded by remember { mutableStateOf(false) }
-    val sortedSets = remember(trackedSets, sort) {
+    val visibleSets = remember(trackedSets, sort, hideCompleteSets) {
+        val filtered = if (hideCompleteSets) {
+            trackedSets.filterNot { it.totalRequired > 0 && it.missingQty == 0 }
+        } else {
+            trackedSets
+        }
         when (sort) {
-            TrackedSetSort.ADDED -> trackedSets
-            TrackedSetSort.YEAR -> trackedSets.sortedWith(
+            TrackedSetSort.ADDED -> filtered
+            TrackedSetSort.YEAR -> filtered.sortedWith(
                 compareByDescending<com.legomanager.app.domain.TrackedSet> {
                     it.set.year ?: Int.MIN_VALUE
                 }.thenBy { it.set.name.lowercase() },
             )
 
-            TrackedSetSort.PROGRESS -> trackedSets.sortedWith(
+            TrackedSetSort.PROGRESS -> filtered.sortedWith(
                 compareByDescending<com.legomanager.app.domain.TrackedSet> {
                     calculateSetProgress(it.totalRequired, it.totalFound)
                 }.thenByDescending { it.set.name.lowercase() },
+            )
+
+            TrackedSetSort.PROGRESS_LEAST_FIRST -> filtered.sortedWith(
+                compareBy<com.legomanager.app.domain.TrackedSet> {
+                    calculateSetProgress(it.totalRequired, it.totalFound)
+                }.thenBy { it.set.name.lowercase() },
             )
         }
     }
@@ -423,6 +439,23 @@ private fun TrackedSetsSection(
                         onSortChange(TrackedSetSort.PROGRESS)
                     },
                 )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.sort_progress_least_first)) },
+                    onClick = {
+                        sortMenuExpanded = false
+                        onSortChange(TrackedSetSort.PROGRESS_LEAST_FIRST)
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.home_hide_complete)) },
+                    trailingIcon = {
+                        Checkbox(
+                            checked = hideCompleteSets,
+                            onCheckedChange = null,
+                        )
+                    },
+                    onClick = { onHideCompleteSetsChange(!hideCompleteSets) },
+                )
             }
         }
         if (trackedError) {
@@ -452,6 +485,8 @@ private fun TrackedSetsSection(
         }
         if (trackedSets.isEmpty()) {
             HomeEmptyState(hint = stringResource(R.string.home_empty_hint))
+        } else if (visibleSets.isEmpty()) {
+            HomeEmptyState(hint = stringResource(R.string.home_all_complete_hidden))
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -459,7 +494,7 @@ private fun TrackedSetsSection(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(
-                    items = sortedSets,
+                    items = visibleSets,
                     key = { it.set.setNum },
                 ) { tracked ->
                     TrackedSetCard(

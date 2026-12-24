@@ -87,6 +87,7 @@ import com.legomanager.app.domain.SetPart
 import com.legomanager.app.domain.calculateSetProgress
 import com.legomanager.app.ui.components.ColorDot
 import com.legomanager.app.ui.components.SetImage
+import com.legomanager.app.ui.components.ZoomableImageDialog
 import com.legomanager.app.ui.theme.successColor
 import kotlin.math.roundToInt
 
@@ -107,6 +108,7 @@ fun SetDetailScreen(
     var detailMenuExpanded by remember { mutableStateOf(false) }
     var selectedPart by remember { mutableStateOf<SetPart?>(null) }
     var partLinks by remember { mutableStateOf<PartLinkTargets?>(null) }
+    var fullscreenImageUrl by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val elementCopyMessage = stringResource(R.string.element_copy_success)
@@ -133,6 +135,16 @@ fun SetDetailScreen(
             )
             viewModel.resolvePersistError(retry = result == SnackbarResult.ActionPerformed)
         }
+    }
+
+    fullscreenImageUrl?.let { url ->
+        ZoomableImageDialog(
+            imageUrl = url,
+            contentDescription = state.set?.let {
+                stringResource(R.string.set_image_description, it.name)
+            },
+            onDismiss = { fullscreenImageUrl = null },
+        )
     }
 
     if (showUntrackDialog) {
@@ -269,7 +281,7 @@ fun SetDetailScreen(
                             onClick = {
                                 detailMenuExpanded = false
                                 uriHandler.openUri(
-                                    "https://www.lego.com/en-us/service/building-instructions/database",
+                                    "https://www.lego.com/en-us/service/buildinginstructions",
                                 )
                             },
                         )
@@ -332,6 +344,9 @@ fun SetDetailScreen(
                 onDecrement = viewModel::decrement,
                 onToggleComplete = viewModel::toggleComplete,
                 onPartLongClick = { selectedPart = it },
+                onSetImageClick = { state.set?.imgUrl?.let { fullscreenImageUrl = it } },
+                onPartImageClick = { part -> part.imgUrl?.let { fullscreenImageUrl = it } },
+                onMarkAllFound = viewModel::markAllFound,
                 modifier = Modifier.padding(innerPadding),
             )
         }
@@ -348,6 +363,9 @@ private fun SetDetailContent(
     onDecrement: (SetPart) -> Unit,
     onToggleComplete: (SetPart) -> Unit,
     onPartLongClick: (SetPart) -> Unit,
+    onSetImageClick: () -> Unit,
+    onPartImageClick: (SetPart) -> Unit,
+    onMarkAllFound: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val set = state.set ?: return
@@ -390,6 +408,8 @@ private fun SetDetailContent(
                 totalFound = totalFound,
                 missingQty = missingQty,
                 progress = progress,
+                onSetImageClick = onSetImageClick,
+                onMarkAllFound = onMarkAllFound,
             )
         }
         item(key = "filters") {
@@ -428,6 +448,7 @@ private fun SetDetailContent(
                         onDecrement = { onDecrement(part) },
                         onToggleComplete = { onToggleComplete(part) },
                         onLongClick = { onPartLongClick(part) },
+                        onImageClick = { onPartImageClick(part) },
                     )
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 16.dp),
@@ -446,6 +467,8 @@ private fun DetailHeader(
     totalFound: Int,
     missingQty: Int,
     progress: Float,
+    onSetImageClick: () -> Unit,
+    onMarkAllFound: () -> Unit,
 ) {
     val complete = totalRequired > 0 && missingQty == 0
     Card(
@@ -462,6 +485,7 @@ private fun DetailHeader(
                     imgUrl = set.imgUrl,
                     contentDescription = stringResource(R.string.set_image_description, set.name),
                     modifier = Modifier.size(width = 120.dp, height = 90.dp),
+                    onClick = onSetImageClick,
                 )
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -518,6 +542,16 @@ private fun DetailHeader(
                     color = if (complete) successColor() else MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.padding(top = 2.dp),
                 )
+                if (!complete) {
+                    Button(
+                        onClick = onMarkAllFound,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp),
+                    ) {
+                        Text(stringResource(R.string.detail_all_present))
+                    }
+                }
             }
         }
     }
@@ -613,6 +647,7 @@ private fun PartRow(
     onDecrement: () -> Unit,
     onToggleComplete: () -> Unit,
     onLongClick: () -> Unit,
+    onImageClick: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
     Row(
@@ -629,6 +664,7 @@ private fun PartRow(
             imgUrl = part.imgUrl,
             contentDescription = stringResource(R.string.part_image_description, part.name),
             modifier = Modifier.size(56.dp),
+            onClick = onImageClick,
         )
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {

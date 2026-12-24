@@ -78,6 +78,15 @@ abstract class ProgressDao {
         upsertCategoryFavoritesAll(categoryFavorites)
     }
 
+    @Transaction
+    open suspend fun markSetComplete(
+        tracked: TrackedSetEntity,
+        progress: List<PartProgressEntity>,
+    ) {
+        insertTrackedIfAbsent(tracked)
+        upsertProgressAll(progress)
+    }
+
     @Query("DELETE FROM part_progress WHERE setNum = :setNum AND partNum = :partNum AND colorId = :colorId")
     abstract suspend fun deleteProgress(setNum: String, partNum: String, colorId: Int)
 

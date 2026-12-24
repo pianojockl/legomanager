@@ -144,6 +144,16 @@ class SetDetailViewModel(
         enqueueWrite { repository.setTracked(setNum, tracked) }
     }
 
+    fun markAllFound() {
+        _uiState.update { state ->
+            state.copy(
+                tracked = true,
+                parts = state.parts.map { it.copy(found = it.required) },
+            )
+        }
+        enqueueWrite { repository.markAllFound(setNum) }
+    }
+
     fun resolvePersistError(retry: Boolean) {
         _uiState.update { it.copy(persistError = false) }
         if (retry) {

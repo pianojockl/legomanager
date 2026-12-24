@@ -268,6 +268,29 @@ class LegoRepository(context: Context) {
         }
     }
 
+    suspend fun markAllFound(setNum: String) {
+        val now = System.currentTimeMillis()
+        val parts = getCatalogParts(setNum)
+        val progress = parts.mapNotNull { part ->
+            val required = part.quantity.coerceAtLeast(0)
+            if (required <= 0) {
+                null
+            } else {
+                PartProgressEntity(
+                    setNum = setNum,
+                    partNum = part.partNum,
+                    colorId = part.colorId,
+                    foundQty = required,
+                    updatedAt = now,
+                )
+            }
+        }
+        progressDao.markSetComplete(
+            tracked = TrackedSetEntity(setNum = setNum, addedAt = now),
+            progress = progress,
+        )
+    }
+
     fun observeTrackedSetCount(): Flow<Int> =
         progressDao.observeTrackedSets().map { it.size }
 

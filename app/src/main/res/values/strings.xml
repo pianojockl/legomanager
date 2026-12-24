@@ -23,11 +23,14 @@
     <string name="home_tracked_missing">%1$d parts missing</string>
     <string name="home_progress_percent">%1$d %%</string>
     <string name="home_tracked_error">Your sets could not be loaded.</string>
+    <string name="home_hide_complete">Hide complete sets</string>
+    <string name="home_all_complete_hidden">All tracked sets are complete. Uncheck “Hide complete sets” to show them.</string>
 
     <string name="sort_title">Sort</string>
     <string name="sort_added">Recently added</string>
     <string name="sort_year">Year (newest first)</string>
     <string name="sort_progress">Progress (most first)</string>
+    <string name="sort_progress_least_first">Progress (most last)</string>
     <string name="sort_name">Name</string>
     <string name="sort_quantity">Quantity (most first)</string>
     <string name="sort_color">Color</string>
@@ -58,6 +61,8 @@
     <string name="detail_increment">Increase quantity</string>
     <string name="detail_mark_complete">Mark all found</string>
     <string name="detail_mark_unfound">Reset found count</string>
+    <string name="detail_all_present">All parts present</string>
+    <string name="image_close">Close image</string>
     <string name="detail_open_instructions">Open LEGO building instructions</string>
     <string name="detail_persist_error">Progress could not be saved.</string>
     <string name="action_reload">Reload</string>

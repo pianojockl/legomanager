@@ -47,12 +47,19 @@ fun SetImage(
     imgUrl: String?,
     contentDescription: String?,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(12.dp)
+    val clickModifier = if (onClick != null && !imgUrl.isNullOrBlank()) {
+        Modifier.clickable(onClick = onClick)
+    } else {
+        Modifier
+    }
     Box(
         modifier = modifier
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .then(clickModifier),
         contentAlignment = Alignment.Center,
     ) {
         if (imgUrl.isNullOrBlank()) {
