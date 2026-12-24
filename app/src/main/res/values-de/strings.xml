@@ -139,7 +139,7 @@
     <string name="missing_empty_all_complete">Alle Teile deiner Sets sind vollständig.</string>
 
     <string name="about_title">Über Lego Manager</string>
-    <string name="about_body">Katalogdaten: Rebrickable (https://rebrickable.com). Minifig-Scanner: Jay’s Brick Blog (https://jaysbrickblog.com/minifig-scanner/). Kein offizielles LEGO-Produkt.</string>
+    <string name="about_body">Katalogdaten: Rebrickable (https://rebrickable.com). Minifig-Scanner-Daten: L-Scan (https://github.com/le0pard/lego-scanner), Fallback: Jay’s Brick Blog. Kein offizielles LEGO-Produkt.</string>
     <string name="about_catalog_version">Katalogschema: Version %1$d</string>
     <string name="about_open_rebrickable">Rebrickable öffnen</string>
     <string name="about_close">Schließen</string>
@@ -150,7 +150,7 @@
     <string name="browse_empty">Keine Kategorien gefunden</string>
     <string name="browse_year_unknown">o. J.</string>
     <string name="browse_category_set_count">%1$d Sets</string>
-    <string name="browse_scanner_hint">Blind-Box-Codes mit Jay’s Brick Blog scannen.</string>
+    <string name="browse_scanner_hint">Blind-Box-Codes offline scannen (L-Scan-Daten).</string>
 
     <string name="category_favorite">Kategorie zu Favoriten hinzufügen</string>
     <string name="category_unfavorite">Kategorie aus Favoriten entfernen</string>
@@ -164,7 +164,7 @@
 
     <string name="scanner_title">Minifig-Scanner</string>
     <string name="scanner_permission_title">Kamerazugriff erforderlich</string>
-    <string name="scanner_permission_hint">Der Scanner nutzt die Kamera, um den QR-/Data-Matrix-Code auf dem Boden der Blind-Boxen zu lesen. Das Web-Tool von Jay’s Brick Blog braucht dafür die Kameraberechtigung.</string>
+    <string name="scanner_permission_hint">Der Scanner nutzt die Kamera, um den QR-/Data-Matrix-Code auf dem Boden der Blind-Boxen zu lesen. Die Kameraberechtigung wird für das Scannen benötigt.</string>
     <string name="scanner_grant_camera">Kamera erlauben</string>
     <string name="scanner_open_browser">Im Browser öffnen</string>
     <string name="scanner_manual_placeholder">7-stelliger Code</string>

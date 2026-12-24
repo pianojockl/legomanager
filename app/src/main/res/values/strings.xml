@@ -138,7 +138,7 @@
     <string name="missing_empty_all_complete">All parts of your sets are complete.</string>
 
     <string name="about_title">About Lego Manager</string>
-    <string name="about_body">Catalog data: Rebrickable (https://rebrickable.com). Minifig scanner: Jay’s Brick Blog (https://jaysbrickblog.com/minifig-scanner/). Not an official LEGO product.</string>
+    <string name="about_body">Catalog data: Rebrickable (https://rebrickable.com). Minifig scanner data: L-Scan (https://github.com/le0pard/lego-scanner), fallback: Jay’s Brick Blog. Not an official LEGO product.</string>
     <string name="about_catalog_version">Catalog schema: version %1$d</string>
     <string name="about_open_rebrickable">Open Rebrickable</string>
     <string name="about_close">Close</string>
@@ -149,7 +149,7 @@
     <string name="browse_empty">No categories found</string>
     <string name="browse_year_unknown">n/a</string>
     <string name="browse_category_set_count">%1$d sets</string>
-    <string name="browse_scanner_hint">Scan blind box codes with Jay’s Brick Blog.</string>
+    <string name="browse_scanner_hint">Scan blind box codes offline (L-Scan data).</string>
 
     <string name="category_favorite">Add category to favorites</string>
     <string name="category_unfavorite">Remove category from favorites</string>
@@ -163,7 +163,7 @@
 
     <string name="scanner_title">Minifig scanner</string>
     <string name="scanner_permission_title">Camera access required</string>
-    <string name="scanner_permission_hint">The scanner uses your camera to read the QR/Data Matrix code on the bottom of blind boxes. The web tool by Jay’s Brick Blog needs the camera permission.</string>
+    <string name="scanner_permission_hint">The scanner uses your camera to read the QR/Data Matrix code on the bottom of blind boxes. The camera permission is needed for scanning.</string>
     <string name="scanner_grant_camera">Allow camera</string>
     <string name="scanner_open_browser">Open in browser</string>
     <string name="scanner_manual_placeholder">7-digit code</string>
