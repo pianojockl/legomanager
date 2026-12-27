@@ -42,9 +42,11 @@ REQUIRED_TABLES = (
     "part_mappings",
     "color_mappings",
     "set_mappings",
+    "minifigs",
+    "inventory_minifigs",
 )
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 MAPPING_SYSTEMS = {"BL", "BO", "LE", "LD"}
 BATCH_SIZE = 20_000
 
@@ -124,6 +126,22 @@ CREATE TABLE set_mappings (
   external_id TEXT NOT NULL,
   PRIMARY KEY (set_num, system, external_id)
 ) WITHOUT ROWID;
+
+CREATE TABLE minifigs (
+  fig_num TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  num_parts INTEGER,
+  img_url TEXT
+);
+
+CREATE TABLE set_minifigs (
+  set_num TEXT NOT NULL,
+  fig_num TEXT NOT NULL,
+  quantity INTEGER NOT NULL,
+  PRIMARY KEY (set_num, fig_num)
+) WITHOUT ROWID;
+
+CREATE INDEX idx_set_minifigs_fig ON set_minifigs(fig_num);
 
 -- M7 "Appears in": look up sets containing a part (with or without color).
 -- The (part_num, color_id) index also serves part_num-only ("all colors") queries.
@@ -369,6 +387,22 @@ def read_data(cache_dir: Path, max_sets: int | None):
         if (version, inventory_id) == best_per_set[set_num]:
             latest_inventory_to_set[inventory_id] = set_num
 
+    # Minifig metadata
+    minifigs: dict[str, tuple] = {}
+    with open_csv(cache_path(cache_dir, "minifigs")) as fh:
+        reader = csv.reader(fh)
+        idx = index_header(next(reader))
+        for row in reader:
+            if not row:
+                continue
+            fig_num = cell(row, idx.get("fig_num")).strip()
+            if not fig_num or fig_num in minifigs:
+                continue
+            name = cell(row, idx.get("name")).strip() or fig_num
+            num_parts = parse_int(cell(row, idx.get("num_parts")))
+            img_url = cell(row, idx.get("img_url")).strip() or None
+            minifigs[fig_num] = (fig_num, name, num_parts, img_url)
+
     # Inventory parts
     set_parts: dict[tuple[str, str, int], int] = {}
     part_images: dict[tuple[str, int], str] = {}
@@ -416,6 +450,29 @@ def read_data(cache_dir: Path, max_sets: int | None):
                 continue
             element_ids.setdefault((part_num, color_id), set()).add(element_id)
 
+    # Minifigures included in the latest inventories of selected sets
+    set_minifigs: dict[tuple[str, str], int] = {}
+    with open_csv(cache_path(cache_dir, "inventory_minifigs")) as fh:
+        reader = csv.reader(fh)
+        idx = index_header(next(reader))
+        for row in reader:
+            if not row:
+                continue
+            inventory_id = parse_int(cell(row, idx.get("inventory_id")))
+            set_num = latest_inventory_to_set.get(inventory_id) if inventory_id is not None else None
+            if set_num is None:
+                continue
+            fig_num = cell(row, idx.get("fig_num")).strip()
+            if not fig_num:
+                continue
+            quantity = parse_int(cell(row, idx.get("quantity")), 0) or 0
+            if quantity <= 0:
+                continue
+            key = (set_num, fig_num)
+            set_minifigs[key] = set_minifigs.get(key, 0) + quantity
+            if fig_num not in minifigs:
+                minifigs[fig_num] = (fig_num, fig_num, None, None)
+
     part_color_keys = sorted(set(part_images) | set(element_ids))
     part_colors = []
     for part_num, color_id in part_color_keys:
@@ -460,6 +517,11 @@ def read_data(cache_dir: Path, max_sets: int | None):
         "set_parts": [
             (set_num, part_num, color_id, quantity)
             for (set_num, part_num, color_id), quantity in sorted(set_parts.items())
+        ],
+        "minifigs": [minifigs[fig_num] for fig_num in sorted(minifigs)],
+        "set_minifigs": [
+            (set_num, fig_num, quantity)
+            for (set_num, fig_num), quantity in sorted(set_minifigs.items())
         ],
         **mappings,
     }
@@ -590,6 +652,16 @@ def write_sqlite(db_path: Path, data: dict) -> None:
             connection,
             "INSERT INTO set_mappings(set_num, system, external_id) VALUES (?, ?, ?)",
             data["set_mappings"],
+        )
+        insert_many(
+            connection,
+            "INSERT INTO minifigs(fig_num, name, num_parts, img_url) VALUES (?, ?, ?, ?)",
+            data["minifigs"],
+        )
+        insert_many(
+            connection,
+            "INSERT INTO set_minifigs(set_num, fig_num, quantity) VALUES (?, ?, ?)",
+            data["set_minifigs"],
         )
         connection.commit()
     finally:

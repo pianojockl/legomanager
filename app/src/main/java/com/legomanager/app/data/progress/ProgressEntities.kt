@@ -26,3 +26,14 @@ data class CategoryFavoriteEntity(
     @PrimaryKey val themeId: Int,
     val addedAt: Long,
 )
+
+@Entity(
+    tableName = "minifig_progress",
+    primaryKeys = ["setNum", "figNum"],
+)
+data class MinifigProgressEntity(
+    val setNum: String,
+    val figNum: String,
+    val foundQty: Int,
+    val updatedAt: Long,
+)

@@ -9,9 +9,11 @@ import com.legomanager.app.data.minifig.MinifigMatch
 import com.legomanager.app.data.catalog.CatalogDatabase
 import com.legomanager.app.data.catalog.CatalogPart
 import com.legomanager.app.data.catalog.PartSearchResult
+import com.legomanager.app.data.catalog.SetMinifigEntry
 import com.legomanager.app.data.catalog.SetSummary
 import com.legomanager.app.data.catalog.ThemeCategory
 import com.legomanager.app.data.progress.CategoryFavoriteEntity
+import com.legomanager.app.data.progress.MinifigProgressEntity
 import com.legomanager.app.data.progress.PartProgressEntity
 import com.legomanager.app.data.progress.ProgressDatabase
 import com.legomanager.app.data.progress.TrackedSetEntity
@@ -20,10 +22,13 @@ import com.legomanager.app.data.shopping.BrickOwlClient
 import com.legomanager.app.data.shopping.ExportResult
 import com.legomanager.app.data.shopping.PurchaseExports
 import com.legomanager.app.data.shopping.PurchaseLine
+import com.legomanager.app.domain.MissingMinifig
 import com.legomanager.app.domain.MissingPart
 import com.legomanager.app.domain.SetDetail
+import com.legomanager.app.domain.SetMinifig
 import com.legomanager.app.domain.TrackedSet
 import com.legomanager.app.domain.aggregateMissing
+import com.legomanager.app.domain.aggregateMissingMinifigs
 import com.legomanager.app.domain.applyFoundCounts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -37,6 +42,7 @@ data class ProgressImportResult(
     val trackedSets: Int,
     val partProgress: Int,
     val categoryFavorites: Int,
+    val minifigProgress: Int = 0,
 )
 
 data class PartLinkTargets(
@@ -51,6 +57,7 @@ class LegoRepository(context: Context) {
     private val progressDao = ProgressDatabase.getInstance(appContext).progressDao()
     private val minifigCodeCatalog = MinifigCodeCatalog.getInstance(appContext)
     private val catalogPartsCache = ConcurrentHashMap<String, List<CatalogPart>>()
+    private val catalogMinifigsCache = ConcurrentHashMap<String, List<SetMinifigEntry>>()
 
     private val backupJson = Json {
         prettyPrint = true
@@ -196,24 +203,27 @@ class LegoRepository(context: Context) {
             trackedSets = progressDao.getAllTrackedSets(),
             partProgress = progressDao.getAllProgress(),
             categoryFavorites = progressDao.getAllCategoryFavorites(),
+            minifigProgress = progressDao.getAllMinifigProgress(),
         )
         backupJson.encodeToString(ProgressBackup.serializer(), backup)
     }
 
     suspend fun importProgress(json: String): ProgressImportResult = withContext(Dispatchers.IO) {
         val backup = backupJson.decodeFromString(ProgressBackup.serializer(), json)
-        if (backup.version != PROGRESS_BACKUP_VERSION) {
+        if (backup.version !in 1..PROGRESS_BACKUP_VERSION) {
             throw IllegalArgumentException("Unsupported backup version: ${backup.version}")
         }
         progressDao.importBackup(
             trackedSets = backup.trackedSets.map { it.toEntity() },
             partProgress = backup.partProgress.map { it.toEntity() },
             categoryFavorites = backup.categoryFavorites.map { it.toEntity() },
+            minifigProgress = backup.minifigProgress.map { it.toEntity() },
         )
         ProgressImportResult(
             trackedSets = backup.trackedSets.size,
             partProgress = backup.partProgress.size,
             categoryFavorites = backup.categoryFavorites.size,
+            minifigProgress = backup.minifigProgress.size,
         )
     }
 
@@ -222,16 +232,53 @@ class LegoRepository(context: Context) {
             catalogPartsCache[setNum] = it
         }
 
+    private suspend fun getCatalogMinifigs(setNum: String): List<SetMinifigEntry> =
+        catalogMinifigsCache[setNum] ?: catalog.getSetMinifigs(setNum).also {
+            catalogMinifigsCache[setNum] = it
+        }
+
     suspend fun getSetDetail(setNum: String): SetDetail? {
         val set = catalog.getSet(setNum) ?: return null
         val catalogParts = getCatalogParts(setNum)
         val progress = progressDao.getProgressForSet(setNum)
             .associate { (it.partNum to it.colorId) to it.foundQty }
+        val minifigProgress = progressDao.getMinifigProgressForSet(setNum)
+            .associate { it.figNum to it.foundQty }
+        val minifigs = getCatalogMinifigs(setNum).map { entry ->
+            val required = entry.quantity.coerceAtLeast(0)
+            SetMinifig(
+                figNum = entry.figNum,
+                name = entry.name,
+                quantity = required,
+                imgUrl = entry.imgUrl,
+                found = (minifigProgress[entry.figNum] ?: 0).coerceIn(0, required),
+            )
+        }
         return SetDetail(
             set = set,
             tracked = progressDao.isTracked(setNum),
             parts = applyFoundCounts(catalogParts, progress),
+            minifigs = minifigs,
         )
+    }
+
+    suspend fun setMinifigFound(setNum: String, figNum: String, found: Int) {
+        val entry = getCatalogMinifigs(setNum).firstOrNull { it.figNum == figNum } ?: return
+        val clamped = found.coerceIn(0, entry.quantity.coerceAtLeast(0))
+        val now = System.currentTimeMillis()
+        progressDao.insertTrackedIfAbsent(TrackedSetEntity(setNum = setNum, addedAt = now))
+        if (clamped == 0) {
+            progressDao.deleteMinifigProgress(setNum, figNum)
+        } else {
+            progressDao.upsertMinifigProgress(
+                MinifigProgressEntity(
+                    setNum = setNum,
+                    figNum = figNum,
+                    foundQty = clamped,
+                    updatedAt = now,
+                ),
+            )
+        }
     }
 
     suspend fun setFound(setNum: String, partNum: String, colorId: Int, found: Int) {
@@ -267,6 +314,94 @@ class LegoRepository(context: Context) {
             progressDao.untrackSet(setNum)
         }
     }
+
+    suspend fun replacePartProgress(setNum: String, foundByKey: Map<Pair<String, Int>, Int>) {
+        val now = System.currentTimeMillis()
+        val progress = foundByKey.mapNotNull { (key, found) ->
+            if (found <= 0) {
+                null
+            } else {
+                PartProgressEntity(
+                    setNum = setNum,
+                    partNum = key.first,
+                    colorId = key.second,
+                    foundQty = found,
+                    updatedAt = now,
+                )
+            }
+        }
+        progressDao.insertTrackedIfAbsent(TrackedSetEntity(setNum = setNum, addedAt = now))
+        progressDao.replacePartProgress(setNum, progress)
+    }
+
+    suspend fun replaceMinifigProgress(setNum: String, foundByFig: Map<String, Int>) {
+        val now = System.currentTimeMillis()
+        val progress = foundByFig.mapNotNull { (figNum, found) ->
+            if (found <= 0) {
+                null
+            } else {
+                MinifigProgressEntity(
+                    setNum = setNum,
+                    figNum = figNum,
+                    foundQty = found,
+                    updatedAt = now,
+                )
+            }
+        }
+        progressDao.insertTrackedIfAbsent(TrackedSetEntity(setNum = setNum, addedAt = now))
+        progressDao.replaceMinifigProgress(setNum, progress)
+    }
+
+    suspend fun markAllMinifigsFound(setNum: String) {
+        val now = System.currentTimeMillis()
+        val progress = getCatalogMinifigs(setNum).mapNotNull { entry ->
+            val required = entry.quantity.coerceAtLeast(0)
+            if (required <= 0) {
+                null
+            } else {
+                MinifigProgressEntity(
+                    setNum = setNum,
+                    figNum = entry.figNum,
+                    foundQty = required,
+                    updatedAt = now,
+                )
+            }
+        }
+        progressDao.markMinifigsComplete(
+            tracked = TrackedSetEntity(setNum = setNum, addedAt = now),
+            progress = progress,
+        )
+    }
+
+    fun observeMissingMinifigs(): Flow<List<MissingMinifig>> =
+        combine(
+            progressDao.observeTrackedSets(),
+            progressDao.observeAllMinifigProgress(),
+        ) { trackedSets, progress ->
+            trackedSets to progress
+        }.map { (trackedSets, progress) ->
+            withContext(Dispatchers.IO) {
+                val progressBySet = progress.groupBy { it.setNum }
+                val setsWithMinifigs = trackedSets.mapNotNull { tracked ->
+                    val set = catalog.getSet(tracked.setNum) ?: return@mapNotNull null
+                    val foundByFig = progressBySet[tracked.setNum]
+                        .orEmpty()
+                        .associate { it.figNum to it.foundQty }
+                    val minifigs = getCatalogMinifigs(tracked.setNum).map { entry ->
+                        val required = entry.quantity.coerceAtLeast(0)
+                        SetMinifig(
+                            figNum = entry.figNum,
+                            name = entry.name,
+                            quantity = required,
+                            imgUrl = entry.imgUrl,
+                            found = (foundByFig[entry.figNum] ?: 0).coerceIn(0, required),
+                        )
+                    }
+                    set to minifigs
+                }
+                aggregateMissingMinifigs(setsWithMinifigs)
+            }
+        }
 
     suspend fun markAllFound(setNum: String) {
         val now = System.currentTimeMillis()

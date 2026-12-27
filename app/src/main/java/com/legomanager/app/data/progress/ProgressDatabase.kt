@@ -12,8 +12,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         TrackedSetEntity::class,
         PartProgressEntity::class,
         CategoryFavoriteEntity::class,
+        MinifigProgressEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class ProgressDatabase : RoomDatabase() {
@@ -35,6 +36,20 @@ abstract class ProgressDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `minifig_progress` (" +
+                        "`setNum` TEXT NOT NULL, " +
+                        "`figNum` TEXT NOT NULL, " +
+                        "`foundQty` INTEGER NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`setNum`, `figNum`)" +
+                        ")",
+                )
+            }
+        }
+
         @Volatile
         private var instance: ProgressDatabase? = null
 
@@ -45,7 +60,7 @@ abstract class ProgressDatabase : RoomDatabase() {
                     ProgressDatabase::class.java,
                     DB_NAME,
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { instance = it }
             }

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.legomanager.app.data.LegoRepository
 import com.legomanager.app.data.catalog.SetSummary
+import com.legomanager.app.data.settings.AppSettings
 import com.legomanager.app.domain.TrackedSet
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -30,9 +31,21 @@ data class HomeUiState(
     val error: Boolean = false,
 )
 
-class HomeViewModel(private val repository: LegoRepository) : ViewModel() {
+class HomeViewModel(
+    private val repository: LegoRepository,
+    private val settings: AppSettings,
+) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(HomeUiState())
+    private val initialSort = TrackedSetSort.entries.firstOrNull {
+        it.name == settings.getHomeSort()
+    } ?: TrackedSetSort.ADDED
+
+    private val _uiState = MutableStateFlow(
+        HomeUiState(
+            trackedSort = initialSort,
+            hideCompleteSets = settings.getHideCompleteSets(),
+        ),
+    )
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     private var searchJob: Job? = null
@@ -64,10 +77,12 @@ class HomeViewModel(private val repository: LegoRepository) : ViewModel() {
 
     fun onSortChange(sort: TrackedSetSort) {
         _uiState.update { it.copy(trackedSort = sort) }
+        settings.setHomeSort(sort.name)
     }
 
     fun onHideCompleteSetsChange(hide: Boolean) {
         _uiState.update { it.copy(hideCompleteSets = hide) }
+        settings.setHideCompleteSets(hide)
     }
 
     fun onQueryChange(newQuery: String) {
@@ -114,11 +129,14 @@ class HomeViewModel(private val repository: LegoRepository) : ViewModel() {
     }
 }
 
-class HomeViewModelFactory(private val repository: LegoRepository) : ViewModelProvider.Factory {
+class HomeViewModelFactory(
+    private val repository: LegoRepository,
+    private val settings: AppSettings,
+) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(HomeViewModel::class.java)) {
-            return HomeViewModel(repository) as T
+            return HomeViewModel(repository, settings) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
     }

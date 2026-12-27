@@ -4,12 +4,11 @@ Android-App (Kotlin, Jetpack Compose), mit der alte LEGO-Sets wieder aufgebaut
 werden können: Set suchen → vollständige Teileliste sehen → gefundene Teile
 erfassen → fehlende Teile aggregieren und exportieren.
 
-**Status:** M6 + M7 + UI-Feinschliff umgesetzt. Enthalten: Suche,
-chronologischer Set-Browser mit Kategorie-Favoriten, Teilezähler, „Meine
-Sets“ (Sortierung/Filter), aggregierte fehlende Teile, Backup/Restore,
-nativer Minifig-Scanner (L-Scan offline), „Wo kaufen?“-Exporte/BrickOwl-
-Schätzung, externe Mappings, Anleitungs-Fallbacks, „Appears in“-Suche sowie
-Fullscreen-Zoom für Set-/Teilebilder und „Alle Teile vorhanden“.
+**Status:** M8 umgesetzt. Enthalten: Suche, Set-Browser mit Favoriten,
+Teilezähler mit Undo und gemerktem Filter, Minifiguren-Tracking,
+interaktive Fehlende-Teile-Liste mit Suche und Set-Steppern, Backup/Restore,
+nativer Minifig-Scanner (L-Scan), „Wo kaufen?“-Exporte/BrickOwl-Schätzung,
+„Appears in“ und Fullscreen-Bildzoom.
 
 ## APK herunterladen
 
@@ -40,10 +39,17 @@ aktualisiert. Der Link bleibt immer gleich:
   Filter (Alle/Fehlend/Vollständig) und Sortierung (Name/Menge/Farbe).
 - **„Meine Sets“:** verfolgte Sets mit Fortschrittsbalken, fehlender Menge und
   Sortierung (zuletzt hinzugefügt/Jahr/Fortschritt).
-- **Fehlende Teile:** über alle verfolgten Sets aggregiert, Herkunft je Set,
-  kopieren oder teilen; Bottom-Navigation zeigt die Gesamtzahl als Badge.
-- **Backup/Restore:** Fortschritt und Kategorie-Favoriten als versioniertes
-  JSON über den System-Dateiauswähler exportieren/importieren.
+- **Minifiguren:** Set-Detail zeigt die enthaltenen Minifiguren mit Bild,
+  eigenem Zähler (+/−/✓) und „Alle Minifiguren vorhanden“; Fortschritt wird
+  in Room gespeichert und ist im Backup enthalten.
+- **Fehlende Teile:** über alle verfolgten Sets aggregiert, mit Suche,
+  aufklappbaren Set-Vorkommen und direkten −/+/✓-Steppern pro Set; Herkunft
+  je Set, kopieren oder teilen; zusätzlich fehlende Minifiguren.
+- **Undo & Merken:** mehrstufiges Undo im Set-Detail (Toolbar + Snackbar bei
+  Häkchen/„Alle vorhanden“), zuletzt gewählter Teile-Filter/-Sortierung und
+  „Meine Sets“-Sortierung/Filter bleiben gespeichert.
+- **Backup/Restore:** Fortschritt, Minifiguren und Kategorie-Favoriten als
+  versioniertes JSON (v2, v1 bleibt importierbar).
 - **Teil-Aktionen:** Long-Press auf eine Teilezeile → Element-ID kopieren
   (falls vorhanden) und BrickLink-Suche öffnen; Set-Menü → LEGO-Bauanleitungen.
 - **Minifig-Scanner:** nativer Offline-Scan mit CameraX + ML Kit

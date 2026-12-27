@@ -304,6 +304,34 @@ class CatalogDatabase private constructor(context: Context) {
         PartSearchResult(totalCount = totalCount, sets = sets)
     }
 
+    suspend fun getSetMinifigs(setNum: String): List<SetMinifigEntry> = withContext(Dispatchers.IO) {
+        val db = requireDatabase()
+        val sql = """
+            SELECT sm.fig_num,
+                   COALESCE(m.name, sm.fig_num) AS fig_name,
+                   sm.quantity,
+                   m.img_url
+            FROM set_minifigs sm
+            LEFT JOIN minifigs m ON m.fig_num = sm.fig_num
+            WHERE sm.set_num = ?
+            ORDER BY fig_name COLLATE NOCASE, sm.fig_num
+        """.trimIndent()
+        db.rawQuery(sql, arrayOf(setNum)).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    add(
+                        SetMinifigEntry(
+                            figNum = cursor.getString(0),
+                            name = cursor.getString(1),
+                            quantity = cursor.getInt(2),
+                            imgUrl = cursor.getStringOrNull(3),
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
     suspend fun getCatalogMeta(): Map<String, String> = withContext(Dispatchers.IO) {
         val db = requireDatabase()
         val result = linkedMapOf<String, String>()
@@ -374,7 +402,7 @@ class CatalogDatabase private constructor(context: Context) {
     companion object {
         const val ASSET_NAME = "catalog.db.gz.bin"
         const val DB_NAME = "catalog.db"
-        const val CATALOG_SCHEMA_VERSION = 2
+        const val CATALOG_SCHEMA_VERSION = 3
 
         private val EXTERNAL_MAPPING_TABLES = setOf(
             "part_mappings",

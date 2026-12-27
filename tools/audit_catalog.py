@@ -27,7 +27,7 @@ def audit(catalog: Path, min_sets: int, min_mappings: int) -> list[str]:
                 errors.append(f"integrity_check failed: {integrity}")
 
             meta = dict(connection.execute("SELECT key, value FROM meta"))
-            if meta.get("schema_version") != "2":
+            if meta.get("schema_version") != "3":
                 errors.append(f"unexpected schema_version: {meta.get('schema_version')}")
             if meta.get("source") != "rebrickable-downloads":
                 errors.append(f"unexpected source: {meta.get('source')}")
@@ -63,6 +63,19 @@ def audit(catalog: Path, min_sets: int, min_mappings: int) -> list[str]:
                     errors.append(f"too few rows in {table}: {count} < {min_mappings}")
                 if count == 0:
                     errors.append(f"empty mapping table: {table}")
+
+            for table in ("minifigs", "set_minifigs"):
+                if table not in tables:
+                    errors.append(f"missing minifig table: {table}")
+                    continue
+                count = connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+                if count == 0:
+                    errors.append(f"empty minifig table: {table}")
+            minifig_sample = connection.execute(
+                "SELECT COUNT(*) FROM set_minifigs WHERE set_num = '6939-1'"
+            ).fetchone()[0]
+            if minifig_sample < 1:
+                errors.append("sample set 6939-1 has no minifigs")
 
             indexes = {
                 row[0]

@@ -22,6 +22,30 @@ class AppSettings(context: Context) {
         prefs.edit().putString(KEY_COUNTRY, normalized).apply()
     }
 
+    fun getLastPartFilter(): String = prefs.getString(KEY_PART_FILTER, "").orEmpty()
+
+    fun setLastPartFilter(value: String) {
+        prefs.edit().putString(KEY_PART_FILTER, value).apply()
+    }
+
+    fun getLastPartSort(): String = prefs.getString(KEY_PART_SORT, "").orEmpty()
+
+    fun setLastPartSort(value: String) {
+        prefs.edit().putString(KEY_PART_SORT, value).apply()
+    }
+
+    fun getHomeSort(): String = prefs.getString(KEY_HOME_SORT, "").orEmpty()
+
+    fun setHomeSort(value: String) {
+        prefs.edit().putString(KEY_HOME_SORT, value).apply()
+    }
+
+    fun getHideCompleteSets(): Boolean = prefs.getBoolean(KEY_HIDE_COMPLETE, false)
+
+    fun setHideCompleteSets(hide: Boolean) {
+        prefs.edit().putBoolean(KEY_HIDE_COMPLETE, hide).apply()
+    }
+
     private fun defaultCountry(): String {
         val country = Locale.getDefault().country.uppercase()
         return if (country.length == 2) country else "DE"
@@ -31,5 +55,9 @@ class AppSettings(context: Context) {
         private const val PREFS_NAME = "settings"
         private const val KEY_BRICKOWL = "brickowl_api_key"
         private const val KEY_COUNTRY = "shipping_country"
+        private const val KEY_PART_FILTER = "last_part_filter"
+        private const val KEY_PART_SORT = "last_part_sort"
+        private const val KEY_HOME_SORT = "home_sort"
+        private const val KEY_HIDE_COMPLETE = "home_hide_complete"
     }
 }

@@ -34,3 +34,10 @@ data class PartSearchResult(
     val totalCount: Int,
     val sets: List<SetSummary>,
 )
+
+data class SetMinifigEntry(
+    val figNum: String,
+    val name: String,
+    val quantity: Int,
+    val imgUrl: String?,
+)

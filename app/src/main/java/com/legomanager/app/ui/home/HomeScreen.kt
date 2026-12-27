@@ -57,6 +57,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.legomanager.app.R
 import com.legomanager.app.data.LegoRepository
 import com.legomanager.app.data.catalog.CatalogDatabase
+import com.legomanager.app.data.settings.AppSettings
 import com.legomanager.app.ui.components.LegoBottomBar
 import com.legomanager.app.ui.components.MainTab
 import com.legomanager.app.ui.components.SetCard
@@ -75,11 +76,14 @@ fun HomeScreen(
     onNavigateBrowse: () -> Unit,
     onNavigateMissing: () -> Unit,
     onOpenSettings: () -> Unit,
-    viewModel: HomeViewModel = viewModel(factory = HomeViewModelFactory(repository)),
 ) {
+    val context = LocalContext.current
+    val settings = remember(context) { AppSettings(context) }
+    val viewModel: HomeViewModel = viewModel(
+        factory = HomeViewModelFactory(repository, settings),
+    )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var showAbout by remember { mutableStateOf(false) }
     var menuExpanded by remember { mutableStateOf(false) }

@@ -1,11 +1,12 @@
 package com.legomanager.app.data.backup
 
 import com.legomanager.app.data.progress.CategoryFavoriteEntity
+import com.legomanager.app.data.progress.MinifigProgressEntity
 import com.legomanager.app.data.progress.PartProgressEntity
 import com.legomanager.app.data.progress.TrackedSetEntity
 import kotlinx.serialization.Serializable
 
-const val PROGRESS_BACKUP_VERSION = 1
+const val PROGRESS_BACKUP_VERSION = 2
 
 @Serializable
 data class ProgressBackup(
@@ -13,6 +14,7 @@ data class ProgressBackup(
     val trackedSets: List<TrackedSetBackup> = emptyList(),
     val partProgress: List<PartProgressBackup> = emptyList(),
     val categoryFavorites: List<CategoryFavoriteBackup> = emptyList(),
+    val minifigProgress: List<MinifigProgressBackup> = emptyList(),
 )
 
 @Serializable
@@ -48,10 +50,26 @@ data class CategoryFavoriteBackup(
     fun toEntity() = CategoryFavoriteEntity(themeId = themeId, addedAt = addedAt)
 }
 
+@Serializable
+data class MinifigProgressBackup(
+    val setNum: String,
+    val figNum: String,
+    val foundQty: Int,
+    val updatedAt: Long,
+) {
+    fun toEntity() = MinifigProgressEntity(
+        setNum = setNum,
+        figNum = figNum,
+        foundQty = foundQty,
+        updatedAt = updatedAt,
+    )
+}
+
 fun buildProgressBackup(
     trackedSets: List<TrackedSetEntity>,
     partProgress: List<PartProgressEntity>,
     categoryFavorites: List<CategoryFavoriteEntity>,
+    minifigProgress: List<MinifigProgressEntity> = emptyList(),
 ): ProgressBackup = ProgressBackup(
     version = PROGRESS_BACKUP_VERSION,
     trackedSets = trackedSets.map {
@@ -68,5 +86,13 @@ fun buildProgressBackup(
     },
     categoryFavorites = categoryFavorites.map {
         CategoryFavoriteBackup(themeId = it.themeId, addedAt = it.addedAt)
+    },
+    minifigProgress = minifigProgress.map {
+        MinifigProgressBackup(
+            setNum = it.setNum,
+            figNum = it.figNum,
+            foundQty = it.foundQty,
+            updatedAt = it.updatedAt,
+        )
     },
 )

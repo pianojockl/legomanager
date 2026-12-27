@@ -144,14 +144,14 @@ class ProgressCalculatorTest {
             MissingPart(
                 partNum = "3002", name = "Brick 2 x 3", colorId = 2, colorName = "White",
                 rgb = "FFFFFF", isTrans = false, imgUrl = null, missingQty = 1,
-                occurrences = listOf(MissingOccurrence("200-1", "Set B", 1)),
+                occurrences = listOf(MissingOccurrence("200-1", "Set B", 1, 0, 1)),
             ),
             MissingPart(
                 partNum = "3001", name = "Brick 2 x 2", colorId = 1, colorName = "Black",
                 rgb = "05131D", isTrans = false, imgUrl = null, missingQty = 2,
                 occurrences = listOf(
-                    MissingOccurrence("100-1", "Set A", 2),
-                    MissingOccurrence("200-1", "Set B", 1),
+                    MissingOccurrence("100-1", "Set A", 2, 0, 2),
+                    MissingOccurrence("200-1", "Set B", 1, 0, 1),
                 ),
             ),
         )

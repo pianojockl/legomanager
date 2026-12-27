@@ -27,6 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CheckCircle
@@ -83,6 +84,8 @@ import com.legomanager.app.R
 import com.legomanager.app.data.LegoRepository
 import com.legomanager.app.data.PartLinkTargets
 import com.legomanager.app.data.catalog.SetSummary
+import com.legomanager.app.data.settings.AppSettings
+import com.legomanager.app.domain.SetMinifig
 import com.legomanager.app.domain.SetPart
 import com.legomanager.app.domain.calculateSetProgress
 import com.legomanager.app.ui.components.ColorDot
@@ -98,22 +101,30 @@ fun SetDetailScreen(
     setNum: String,
     onBack: () -> Unit,
     onAppearsIn: (SetPart) -> Unit,
-    viewModel: SetDetailViewModel = viewModel(
-        key = setNum,
-        factory = SetDetailViewModelFactory(repository, setNum),
-    ),
 ) {
+    val context = LocalContext.current
+    val settings = remember(context) { AppSettings(context) }
+    val viewModel: SetDetailViewModel = viewModel(
+        key = setNum,
+        factory = SetDetailViewModelFactory(repository, setNum, settings),
+    )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showUntrackDialog by remember { mutableStateOf(false) }
     var detailMenuExpanded by remember { mutableStateOf(false) }
     var selectedPart by remember { mutableStateOf<SetPart?>(null) }
     var partLinks by remember { mutableStateOf<PartLinkTargets?>(null) }
     var fullscreenImageUrl by remember { mutableStateOf<String?>(null) }
-    val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val elementCopyMessage = stringResource(R.string.element_copy_success)
     val persistErrorMessage = stringResource(R.string.detail_persist_error)
     val reloadActionLabel = stringResource(R.string.action_reload)
+    val undoActionLabel = stringResource(R.string.action_undo)
+    val undoPartCompleted = stringResource(R.string.undo_part_completed)
+    val undoPartReset = stringResource(R.string.undo_part_reset)
+    val undoAllParts = stringResource(R.string.undo_all_parts_found)
+    val undoMinifigCompleted = stringResource(R.string.undo_minifig_completed)
+    val undoMinifigReset = stringResource(R.string.undo_minifig_reset)
+    val undoAllMinifigs = stringResource(R.string.undo_all_minifigs_found)
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(selectedPart) {
@@ -134,6 +145,29 @@ fun SetDetailScreen(
                 actionLabel = reloadActionLabel,
             )
             viewModel.resolvePersistError(retry = result == SnackbarResult.ActionPerformed)
+        }
+    }
+
+    val undoPrompt = state.undoPrompt
+    LaunchedEffect(undoPrompt?.id) {
+        if (undoPrompt != null) {
+            val message = when (undoPrompt.kind) {
+                UndoPromptKind.PART_COMPLETED -> undoPartCompleted
+                UndoPromptKind.PART_RESET -> undoPartReset
+                UndoPromptKind.ALL_PARTS_FOUND -> undoAllParts
+                UndoPromptKind.MINIFIG_COMPLETED -> undoMinifigCompleted
+                UndoPromptKind.MINIFIG_RESET -> undoMinifigReset
+                UndoPromptKind.ALL_MINIFIGS_FOUND -> undoAllMinifigs
+            }
+            val result = snackbarHostState.showSnackbar(
+                message = message,
+                actionLabel = undoActionLabel,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.undo()
+            } else {
+                viewModel.clearUndoPrompt(undoPrompt.id)
+            }
         }
     }
 
@@ -243,6 +277,15 @@ fun SetDetailScreen(
                 },
                 actions = {
                     IconButton(
+                        onClick = viewModel::undo,
+                        enabled = state.canUndo,
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Undo,
+                            contentDescription = stringResource(R.string.action_undo),
+                        )
+                    }
+                    IconButton(
                         onClick = {
                             if (state.tracked) {
                                 showUntrackDialog = true
@@ -346,7 +389,12 @@ fun SetDetailScreen(
                 onPartLongClick = { selectedPart = it },
                 onSetImageClick = { state.set?.imgUrl?.let { fullscreenImageUrl = it } },
                 onPartImageClick = { part -> part.imgUrl?.let { fullscreenImageUrl = it } },
+                onMinifigImageClick = { minifig -> minifig.imgUrl?.let { fullscreenImageUrl = it } },
                 onMarkAllFound = viewModel::markAllFound,
+                onMinifigIncrement = viewModel::incrementMinifig,
+                onMinifigDecrement = viewModel::decrementMinifig,
+                onMinifigToggle = viewModel::toggleMinifigComplete,
+                onMarkAllMinifigsFound = viewModel::markAllMinifigsFound,
                 modifier = Modifier.padding(innerPadding),
             )
         }
@@ -365,7 +413,12 @@ private fun SetDetailContent(
     onPartLongClick: (SetPart) -> Unit,
     onSetImageClick: () -> Unit,
     onPartImageClick: (SetPart) -> Unit,
+    onMinifigImageClick: (SetMinifig) -> Unit,
     onMarkAllFound: () -> Unit,
+    onMinifigIncrement: (SetMinifig) -> Unit,
+    onMinifigDecrement: (SetMinifig) -> Unit,
+    onMinifigToggle: (SetMinifig) -> Unit,
+    onMarkAllMinifigsFound: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val set = state.set ?: return
@@ -411,6 +464,18 @@ private fun SetDetailContent(
                 onSetImageClick = onSetImageClick,
                 onMarkAllFound = onMarkAllFound,
             )
+        }
+        if (state.minifigs.isNotEmpty()) {
+            item(key = "minifigs") {
+                MinifigsSection(
+                    minifigs = state.minifigs,
+                    onIncrement = onMinifigIncrement,
+                    onDecrement = onMinifigDecrement,
+                    onToggle = onMinifigToggle,
+                    onMarkAllFound = onMarkAllMinifigsFound,
+                    onImageClick = onMinifigImageClick,
+                )
+            }
         }
         item(key = "filters") {
             FilterSection(
@@ -550,6 +615,153 @@ private fun DetailHeader(
                             .padding(top = 8.dp),
                     ) {
                         Text(stringResource(R.string.detail_all_present))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MinifigsSection(
+    minifigs: List<SetMinifig>,
+    onIncrement: (SetMinifig) -> Unit,
+    onDecrement: (SetMinifig) -> Unit,
+    onToggle: (SetMinifig) -> Unit,
+    onMarkAllFound: () -> Unit,
+    onImageClick: (SetMinifig) -> Unit,
+) {
+    val total = minifigs.sumOf { it.quantity }
+    val found = minifigs.sumOf { it.found }
+    val allComplete = total > 0 && found >= total
+    val haptics = LocalHapticFeedback.current
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.detail_minifigs_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = stringResource(R.string.detail_minifigs_count, found, total),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (allComplete) successColor() else MaterialTheme.colorScheme.tertiary,
+                )
+            }
+            if (!allComplete) {
+                Button(
+                    onClick = onMarkAllFound,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                ) {
+                    Text(stringResource(R.string.detail_all_minifigs_present))
+                }
+            }
+            for (minifig in minifigs) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SetImage(
+                        imgUrl = minifig.imgUrl,
+                        contentDescription = stringResource(
+                            R.string.minifig_image_description,
+                            minifig.name,
+                        ),
+                        modifier = Modifier.size(48.dp),
+                        onClick = { onImageClick(minifig) },
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = minifig.name,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.detail_minifigs_count,
+                                minifig.found,
+                                minifig.quantity,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (minifig.complete) {
+                                successColor()
+                            } else {
+                                MaterialTheme.colorScheme.tertiary
+                            },
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onDecrement(minifig)
+                        },
+                        enabled = minifig.found > 0,
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Remove,
+                            contentDescription = stringResource(R.string.detail_decrement),
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onIncrement(minifig)
+                        },
+                        enabled = minifig.found < minifig.quantity,
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = stringResource(R.string.detail_increment),
+                        )
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    IconButton(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onToggle(minifig)
+                        },
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Icon(
+                            imageVector = if (minifig.complete) {
+                                Icons.Filled.CheckCircle
+                            } else {
+                                Icons.Outlined.CheckCircle
+                            },
+                            contentDescription = stringResource(
+                                if (minifig.complete) {
+                                    R.string.detail_mark_unfound
+                                } else {
+                                    R.string.detail_mark_complete
+                                },
+                            ),
+                            tint = if (minifig.complete) {
+                                successColor()
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
                     }
                 }
             }
@@ -735,12 +947,13 @@ private fun PartRow(
                     contentDescription = stringResource(R.string.detail_increment),
                 )
             }
+            Spacer(Modifier.width(6.dp))
             IconButton(
                 onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     onToggleComplete()
                 },
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(44.dp),
             ) {
                 Icon(
                     imageVector = if (part.complete) {

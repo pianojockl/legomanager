@@ -119,6 +119,25 @@ def create_fixture(cache_dir: Path) -> None:
             ["fig-0001", "BO", "612078"],
         ],
     )
+    write_csv_gz(
+        cache_dir / "minifigs.csv.gz",
+        ["fig_num", "name", "num_parts", "img_url"],
+        [
+            ["fig-0001", "Test Pilot", "4", "https://img/fig1.png"],
+            ["fig-0002", "Robot", "3", ""],
+        ],
+    )
+    write_csv_gz(
+        cache_dir / "inventory_minifigs.csv.gz",
+        ["inventory_id", "fig_num", "quantity"],
+        [
+            ["10", "fig-0002", "5",],
+            ["11", "fig-0001", "2"],
+            ["11", "fig-0001", "1"],
+            ["11", "fig-0003", "1"],
+            ["12", "fig-0002", "1"],
+        ],
+    )
 
 
 def open_output_database(output_path: Path, temp_dir: Path) -> sqlite3.Connection:
@@ -212,9 +231,26 @@ class BuildCatalogTest(unittest.TestCase):
             [("https://img/a.png",)],
         )
         meta = dict(self.query("SELECT key, value FROM meta"))
-        self.assertEqual(meta["schema_version"], "2")
+        self.assertEqual(meta["schema_version"], "3")
         self.assertEqual(meta["source"], "rebrickable-downloads")
         self.assertIn("source_updated_at", meta)
+
+    def test_minifig_inventories_use_latest_inventory_and_fallback_names(self) -> None:
+        self.assertEqual(
+            self.query(
+                "SELECT set_num, fig_num, quantity FROM set_minifigs "
+                "ORDER BY set_num, fig_num"
+            ),
+            [
+                ("100-1", "fig-0001", 3),
+                ("100-1", "fig-0003", 1),
+                ("200-1", "fig-0002", 1),
+            ],
+        )
+        self.assertEqual(
+            self.query("SELECT name FROM minifigs WHERE fig_num = 'fig-0003'"),
+            [("fig-0003",)],
+        )
 
     def test_external_mappings_are_filtered_and_sorted(self) -> None:
         self.assertEqual(

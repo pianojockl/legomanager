@@ -62,6 +62,17 @@
     <string name="detail_mark_complete">Als vollständig markieren</string>
     <string name="detail_mark_unfound">Gefundene Menge zurücksetzen</string>
     <string name="detail_all_present">Alle Teile vorhanden</string>
+    <string name="detail_minifigs_title">Minifiguren</string>
+    <string name="detail_minifigs_count">%1$d / %2$d Minifiguren</string>
+    <string name="detail_all_minifigs_present">Alle Minifiguren vorhanden</string>
+    <string name="minifig_image_description">Bild von %1$s</string>
+    <string name="action_undo">Rückgängig</string>
+    <string name="undo_part_completed">Teil als vollständig markiert</string>
+    <string name="undo_part_reset">Teil zurückgesetzt</string>
+    <string name="undo_all_parts_found">Alle Teile als vorhanden markiert</string>
+    <string name="undo_minifig_completed">Minifigur als vollständig markiert</string>
+    <string name="undo_minifig_reset">Minifigur zurückgesetzt</string>
+    <string name="undo_all_minifigs_found">Alle Minifiguren als vorhanden markiert</string>
     <string name="image_close">Bild schließen</string>
     <string name="detail_open_instructions">LEGO-Bauanleitungen öffnen</string>
     <string name="detail_persist_error">Fortschritt konnte nicht gespeichert werden.</string>
@@ -137,6 +148,11 @@
     <string name="missing_empty_no_sets_hint">Verfolge ein Set und erfasse gefundene Teile, um zu sehen, was noch fehlt.</string>
     <string name="missing_go_to_sets">Zu den Sets</string>
     <string name="missing_empty_all_complete">Alle Teile deiner Sets sind vollständig.</string>
+    <string name="missing_search_placeholder">Teil, Farbe oder Set suchen …</string>
+    <string name="missing_no_search_results">Keine passenden fehlenden Teile.</string>
+    <string name="missing_minifigs_title">Fehlende Minifiguren</string>
+    <string name="missing_minifig_label">Minifigur</string>
+    <string name="missing_summary_minifigs">%1$d fehlende Minifiguren</string>
 
     <string name="about_title">Über Lego Manager</string>
     <string name="about_body">Katalogdaten: Rebrickable (https://rebrickable.com). Minifig-Scanner-Daten: L-Scan (https://github.com/le0pard/lego-scanner), Fallback: Jay’s Brick Blog. Kein offizielles LEGO-Produkt.</string>

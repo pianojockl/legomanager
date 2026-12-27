@@ -8,6 +8,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,10 +22,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -36,6 +45,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -60,6 +70,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.legomanager.app.R
 import com.legomanager.app.data.settings.AppSettings
 import com.legomanager.app.data.shopping.BrickOwlCartResult
+import com.legomanager.app.domain.MissingMinifig
 import com.legomanager.app.domain.MissingPart
 import com.legomanager.app.domain.missingAsText
 import com.legomanager.app.ui.components.ColorDot
@@ -83,10 +94,44 @@ fun MissingPartsScreen(
     val scope = rememberCoroutineScope()
     val settings = remember { AppSettings(context) }
     val totalMissing = state.parts.sumOf { it.missingQty }
+    val missingMinifigsQty = state.minifigs.sumOf { it.missingQty }
+    val totalMissingEverything = totalMissing + missingMinifigsQty
     val missingTextHeader = stringResource(R.string.missing_text_header)
     val missingTextPieces = stringResource(R.string.missing_text_pieces)
     var showBuySheet by remember { mutableStateOf(false) }
     var fullscreenImageUrl by remember { mutableStateOf<String?>(null) }
+    var expandedKeys by remember { mutableStateOf(setOf<String>()) }
+    val filteredParts = remember(state.parts, state.query) {
+        val query = state.query.trim()
+        if (query.isEmpty()) {
+            state.parts
+        } else {
+            state.parts.filter { part ->
+                part.name.contains(query, ignoreCase = true) ||
+                    part.partNum.contains(query, ignoreCase = true) ||
+                    part.colorName.contains(query, ignoreCase = true) ||
+                    part.occurrences.any {
+                        it.setNum.contains(query, ignoreCase = true) ||
+                            it.setName.contains(query, ignoreCase = true)
+                    }
+            }
+        }
+    }
+    val filteredMinifigs = remember(state.minifigs, state.query) {
+        val query = state.query.trim()
+        if (query.isEmpty()) {
+            state.minifigs
+        } else {
+            state.minifigs.filter { minifig ->
+                minifig.name.contains(query, ignoreCase = true) ||
+                    minifig.figNum.contains(query, ignoreCase = true) ||
+                    minifig.occurrences.any {
+                        it.setNum.contains(query, ignoreCase = true) ||
+                            it.setName.contains(query, ignoreCase = true)
+                    }
+            }
+        }
+    }
     var buyApiKey by remember { mutableStateOf("") }
     var buyCountry by remember { mutableStateOf("DE") }
     var pendingXml by remember { mutableStateOf<String?>(null) }
@@ -287,7 +332,7 @@ fun MissingPartsScreen(
         bottomBar = {
             LegoBottomBar(
                 selected = MainTab.MISSING,
-                missingCount = totalMissing,
+                missingCount = totalMissingEverything,
                 onSelect = { tab ->
                     when (tab) {
                         MainTab.SETS -> onNavigateSets()
@@ -299,7 +344,7 @@ fun MissingPartsScreen(
         },
     ) { innerPadding ->
         when {
-            state.loading && state.parts.isEmpty() -> Column(
+            state.loading && state.parts.isEmpty() && state.minifigs.isEmpty() -> Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
@@ -337,7 +382,7 @@ fun MissingPartsScreen(
                 },
             )
 
-            state.parts.isEmpty() -> MissingEmptyState(
+            state.parts.isEmpty() && state.minifigs.isEmpty() -> MissingEmptyState(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
@@ -346,34 +391,164 @@ fun MissingPartsScreen(
                 iconTint = MaterialTheme.colorScheme.primary,
             )
 
-            else -> LazyColumn(
+            else -> Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
-                contentPadding = PaddingValues(bottom = 16.dp),
             ) {
-                item(key = "summary") {
-                    MissingSummaryCard(
-                        missingQty = totalMissing,
-                        positionCount = state.parts.size,
-                        trackedSetCount = state.trackedSetCount,
-                    )
-                }
-                items(
-                    items = state.parts,
-                    key = { "${it.partNum}:${it.colorId}" },
-                ) { part ->
-                    Column {
-                        MissingPartRow(
-                            part = part,
-                            onImageClick = {
-                                part.imgUrl?.let { fullscreenImageUrl = it }
-                            },
+                OutlinedTextField(
+                    value = state.query,
+                    onValueChange = viewModel::onQueryChange,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    singleLine = true,
+                    placeholder = { Text(stringResource(R.string.missing_search_placeholder)) },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (state.query.isNotEmpty()) {
+                            IconButton(onClick = { viewModel.onQueryChange("") }) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = stringResource(R.string.search_clear),
+                                )
+                            }
+                        }
+                    },
+                    shape = MaterialTheme.shapes.extraLarge,
+                )
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentPadding = PaddingValues(bottom = 16.dp),
+                ) {
+                    item(key = "summary") {
+                        MissingSummaryCard(
+                            missingQty = totalMissing,
+                            missingMinifigQty = missingMinifigsQty,
+                            positionCount = state.parts.size,
+                            trackedSetCount = state.trackedSetCount,
                         )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                        )
+                    }
+                    if (filteredParts.isNotEmpty()) {
+                        items(
+                            items = filteredParts,
+                            key = { "part:${it.partNum}:${it.colorId}" },
+                        ) { part ->
+                            val key = "${part.partNum}:${part.colorId}"
+                            Column {
+                                MissingPartRow(
+                                    part = part,
+                                    expanded = key in expandedKeys,
+                                    onToggleExpand = {
+                                        expandedKeys = if (key in expandedKeys) {
+                                            expandedKeys - key
+                                        } else {
+                                            expandedKeys + key
+                                        }
+                                    },
+                                    onImageClick = {
+                                        part.imgUrl?.let { fullscreenImageUrl = it }
+                                    },
+                                    onIncrement = { setNum ->
+                                        viewModel.incrementOccurrence(
+                                            setNum,
+                                            part.partNum,
+                                            part.colorId,
+                                        )
+                                    },
+                                    onDecrement = { setNum ->
+                                        viewModel.decrementOccurrence(
+                                            setNum,
+                                            part.partNum,
+                                            part.colorId,
+                                        )
+                                    },
+                                    onToggleComplete = { setNum ->
+                                        viewModel.toggleOccurrenceComplete(
+                                            setNum,
+                                            part.partNum,
+                                            part.colorId,
+                                        )
+                                    },
+                                )
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                )
+                            }
+                        }
+                    }
+                    if (filteredMinifigs.isNotEmpty()) {
+                        item(key = "minifigs-header") {
+                            Text(
+                                text = stringResource(R.string.missing_minifigs_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(
+                                    horizontal = 16.dp,
+                                    vertical = 10.dp,
+                                ),
+                            )
+                        }
+                        items(
+                            items = filteredMinifigs,
+                            key = { "minifig:${it.figNum}" },
+                        ) { minifig ->
+                            val key = "minifig:${minifig.figNum}"
+                            Column {
+                                MissingMinifigRow(
+                                    minifig = minifig,
+                                    expanded = key in expandedKeys,
+                                    onToggleExpand = {
+                                        expandedKeys = if (key in expandedKeys) {
+                                            expandedKeys - key
+                                        } else {
+                                            expandedKeys + key
+                                        }
+                                    },
+                                    onImageClick = {
+                                        minifig.imgUrl?.let { fullscreenImageUrl = it }
+                                    },
+                                    onIncrement = { setNum ->
+                                        viewModel.incrementMinifigOccurrence(
+                                            setNum,
+                                            minifig.figNum,
+                                        )
+                                    },
+                                    onDecrement = { setNum ->
+                                        viewModel.decrementMinifigOccurrence(
+                                            setNum,
+                                            minifig.figNum,
+                                        )
+                                    },
+                                    onToggleComplete = { setNum ->
+                                        viewModel.toggleMinifigOccurrenceComplete(
+                                            setNum,
+                                            minifig.figNum,
+                                        )
+                                    },
+                                )
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                )
+                            }
+                        }
+                    }
+                    if (filteredParts.isEmpty() && filteredMinifigs.isEmpty()) {
+                        item(key = "no-results") {
+                            Text(
+                                text = stringResource(R.string.missing_no_search_results),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(24.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -525,6 +700,7 @@ private fun BuyPartsSheet(
 @Composable
 private fun MissingSummaryCard(
     missingQty: Int,
+    missingMinifigQty: Int,
     positionCount: Int,
     trackedSetCount: Int,
 ) {
@@ -546,6 +722,17 @@ private fun MissingSummaryCard(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
+            if (missingMinifigQty > 0) {
+                Text(
+                    text = stringResource(
+                        R.string.missing_summary_minifigs,
+                        missingMinifigQty,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
             Text(
                 text = stringResource(R.string.missing_tracked_sets, trackedSetCount),
                 style = MaterialTheme.typography.bodySmall,
@@ -559,7 +746,12 @@ private fun MissingSummaryCard(
 @Composable
 private fun MissingPartRow(
     part: MissingPart,
+    expanded: Boolean,
+    onToggleExpand: () -> Unit,
     onImageClick: () -> Unit,
+    onIncrement: (String) -> Unit,
+    onDecrement: (String) -> Unit,
+    onToggleComplete: (String) -> Unit,
 ) {
     val occurrenceTemplate = stringResource(R.string.missing_occurrence)
     val occurrenceText = part.occurrences.joinToString(", ") { occurrence ->
@@ -570,7 +762,12 @@ private fun MissingPartRow(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onToggleExpand),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             SetImage(
                 imgUrl = part.imgUrl,
                 contentDescription = stringResource(R.string.part_image_description, part.name),
@@ -612,14 +809,228 @@ private fun MissingPartRow(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Icon(
+                    imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+        if (!expanded) {
+            Text(
+                text = stringResource(R.string.missing_in_sets, occurrenceText),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        } else {
+            Column(
+                modifier = Modifier.padding(top = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                part.occurrences.forEach { occurrence ->
+                    OccurrenceControls(
+                        title = occurrence.setNum,
+                        subtitle = occurrence.setName,
+                        found = occurrence.found,
+                        required = occurrence.required,
+                        onIncrement = { onIncrement(occurrence.setNum) },
+                        onDecrement = { onDecrement(occurrence.setNum) },
+                        onToggleComplete = { onToggleComplete(occurrence.setNum) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MissingMinifigRow(
+    minifig: MissingMinifig,
+    expanded: Boolean,
+    onToggleExpand: () -> Unit,
+    onImageClick: () -> Unit,
+    onIncrement: (String) -> Unit,
+    onDecrement: (String) -> Unit,
+    onToggleComplete: (String) -> Unit,
+) {
+    val occurrenceTemplate = stringResource(R.string.missing_occurrence)
+    val occurrenceText = minifig.occurrences.joinToString(", ") { occurrence ->
+        String.format(Locale.US, occurrenceTemplate, occurrence.setNum, occurrence.missingQty)
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onToggleExpand),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SetImage(
+                imgUrl = minifig.imgUrl,
+                contentDescription = stringResource(
+                    R.string.minifig_image_description,
+                    minifig.name,
+                ),
+                modifier = Modifier.size(56.dp),
+                onClick = onImageClick,
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = minifig.name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringResource(R.string.missing_minifig_label),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = "${minifig.missingQty}×",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.tertiary,
+                )
+                Text(
+                    text = stringResource(R.string.missing_few),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Icon(
+                    imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+        if (!expanded) {
+            Text(
+                text = stringResource(R.string.missing_in_sets, occurrenceText),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        } else {
+            Column(
+                modifier = Modifier.padding(top = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                minifig.occurrences.forEach { occurrence ->
+                    OccurrenceControls(
+                        title = occurrence.setNum,
+                        subtitle = occurrence.setName,
+                        found = occurrence.found,
+                        required = occurrence.required,
+                        onIncrement = { onIncrement(occurrence.setNum) },
+                        onDecrement = { onDecrement(occurrence.setNum) },
+                        onToggleComplete = { onToggleComplete(occurrence.setNum) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OccurrenceControls(
+    title: String,
+    subtitle: String,
+    found: Int,
+    required: Int,
+    onIncrement: () -> Unit,
+    onDecrement: () -> Unit,
+    onToggleComplete: () -> Unit,
+) {
+    val complete = found >= required && required > 0
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 8.dp, end = 0.dp, top = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Medium,
+            )
+            if (subtitle.isNotBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         Text(
-            text = stringResource(R.string.missing_in_sets, occurrenceText),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 6.dp),
+            text = "$found / $required",
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            color = if (complete) {
+                com.legomanager.app.ui.theme.successColor()
+            } else {
+                MaterialTheme.colorScheme.tertiary
+            },
+            modifier = Modifier.padding(horizontal = 6.dp),
         )
+        IconButton(
+            onClick = onDecrement,
+            enabled = found > 0,
+            modifier = Modifier.size(36.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Remove,
+                contentDescription = stringResource(R.string.detail_decrement),
+            )
+        }
+        IconButton(
+            onClick = onIncrement,
+            enabled = found < required,
+            modifier = Modifier.size(36.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Add,
+                contentDescription = stringResource(R.string.detail_increment),
+            )
+        }
+        Spacer(Modifier.width(4.dp))
+        IconButton(
+            onClick = onToggleComplete,
+            modifier = Modifier.size(40.dp),
+        ) {
+            Icon(
+                imageVector = if (complete) {
+                    Icons.Filled.CheckCircle
+                } else {
+                    Icons.Outlined.CheckCircle
+                },
+                contentDescription = stringResource(
+                    if (complete) {
+                        R.string.detail_mark_unfound
+                    } else {
+                        R.string.detail_mark_complete
+                    },
+                ),
+                tint = if (complete) {
+                    com.legomanager.app.ui.theme.successColor()
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
+        }
     }
 }
 

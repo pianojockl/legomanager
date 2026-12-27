@@ -49,6 +49,8 @@ fun aggregateMissing(
             aggregate.occurrences += MissingOccurrence(
                 setNum = set.setNum,
                 setName = set.name,
+                required = part.required,
+                found = part.found,
                 missingQty = part.missing,
             )
         }
@@ -75,6 +77,45 @@ fun aggregateMissing(
                 .thenBy { it.partNum }
                 .thenBy { it.colorId },
         )
+}
+
+fun aggregateMissingMinifigs(
+    trackedSets: List<Pair<SetSummary, List<SetMinifig>>>,
+): List<MissingMinifig> {
+    data class Aggregate(
+        val minifig: SetMinifig,
+        var missingQty: Int,
+        val occurrences: MutableList<MissingMinifigOccurrence>,
+    )
+
+    val grouped = linkedMapOf<String, Aggregate>()
+    for ((set, minifigs) in trackedSets) {
+        for (minifig in minifigs) {
+            if (minifig.missing <= 0) continue
+            val aggregate = grouped.getOrPut(minifig.figNum) {
+                Aggregate(minifig = minifig, missingQty = 0, occurrences = mutableListOf())
+            }
+            aggregate.missingQty += minifig.missing
+            aggregate.occurrences += MissingMinifigOccurrence(
+                setNum = set.setNum,
+                setName = set.name,
+                required = minifig.quantity,
+                found = minifig.found,
+                missingQty = minifig.missing,
+            )
+        }
+    }
+    return grouped.values
+        .map { aggregate ->
+            MissingMinifig(
+                figNum = aggregate.minifig.figNum,
+                name = aggregate.minifig.name,
+                imgUrl = aggregate.minifig.imgUrl,
+                missingQty = aggregate.missingQty,
+                occurrences = aggregate.occurrences.sortedBy { it.setNum },
+            )
+        }
+        .sortedWith(compareBy<MissingMinifig> { it.name.lowercase() }.thenBy { it.figNum })
 }
 
 fun missingAsText(

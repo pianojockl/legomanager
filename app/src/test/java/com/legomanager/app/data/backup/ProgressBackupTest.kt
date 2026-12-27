@@ -29,6 +29,14 @@ class ProgressBackupTest {
             categoryFavorites = listOf(
                 CategoryFavoriteBackup(themeId = 128, addedAt = 789L),
             ),
+            minifigProgress = listOf(
+                MinifigProgressBackup(
+                    setNum = "6939-1",
+                    figNum = "fig-0001",
+                    foundQty = 1,
+                    updatedAt = 457L,
+                ),
+            ),
         )
 
         val encoded = json.encodeToString(ProgressBackup.serializer(), backup)
@@ -38,6 +46,7 @@ class ProgressBackupTest {
         assertEquals("6939-1", decoded.trackedSets.single().toEntity().setNum)
         assertEquals(3, decoded.partProgress.single().toEntity().foundQty)
         assertEquals(128, decoded.categoryFavorites.single().toEntity().themeId)
+        assertEquals("fig-0001", decoded.minifigProgress.single().toEntity().figNum)
     }
 
     @Test
@@ -54,7 +63,7 @@ class ProgressBackupTest {
 
         val decoded = json.decodeFromString(ProgressBackup.serializer(), encoded)
 
-        assertEquals(PROGRESS_BACKUP_VERSION, decoded.version)
+        assertEquals(1, decoded.version)
         assertTrue(decoded.trackedSets.isEmpty())
         assertTrue(decoded.partProgress.isEmpty())
         assertTrue(decoded.categoryFavorites.isEmpty())
@@ -84,6 +93,14 @@ class ProgressBackupTest {
                     addedAt = 44L,
                 ),
             ),
+            minifigProgress = listOf(
+                com.legomanager.app.data.progress.MinifigProgressEntity(
+                    setNum = "100-1",
+                    figNum = "fig-0001",
+                    foundQty = 1,
+                    updatedAt = 45L,
+                ),
+            ),
         )
 
         assertEquals(1, backup.trackedSets.size)
@@ -92,5 +109,6 @@ class ProgressBackupTest {
         assertEquals("100-1", backup.trackedSets.single().setNum)
         assertEquals(5, backup.partProgress.single().foundQty)
         assertEquals(147, backup.categoryFavorites.single().themeId)
+        assertEquals(1, backup.minifigProgress.size)
     }
 }
