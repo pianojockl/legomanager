@@ -820,6 +820,44 @@ Kataloggröße (22,93 MiB statt 30,52 MiB).
 (`tracked_sets`/Bookmark, „Meine Sets“); die „Appears in“-Suche bleibt rein
 lokal und offline, keine API-Calls.
 
+### M8 — Nutzungsfeedback: Undo, Filter merken, interaktive Fehlende Teile, Minifiguren (abgeschlossen)
+
+Aufgaben:
+1. **Undo & Fehlklick-Schutz:** Undo-Stack im `SetDetailViewModel`
+   (max. 50 Einträge, inkl. „Alle Teile vorhanden“ und Bulk-Restore über
+   `replacePartProgress`), Toolbar-Undo-Button, Snackbar mit „Rückgängig“
+   nach Häkchen/„Alle vorhanden“; `+` und `🗸` räumlich getrennt (Spacer,
+   44-dp-Häkchen).
+2. **Filter/Sortierung merken:** `AppSettings` speichert
+   `last_part_filter`, `last_part_sort` sowie Home-Sortierung und
+   „Vollständige Sets ausblenden“; SetDetail/Home laden sie beim Start.
+3. **Fehlende Teile interaktiv:** Suche (Teil/Farbe/Set), aufklappbare
+   Vorkommen je Set mit `found/required`, −/+/✓ pro Set-Vorkommen,
+   optimistische Updates + `Mutex`-serialisierte Writes über
+   `repository.setFound`.
+4. **Minifiguren:** Katalog-Schema v3 (`minifigs`, `set_minifigs` aus
+   `minifigs.csv.gz` + `inventory_minifigs.csv.gz`, neuestes Inventar),
+   `CATALOG_SCHEMA_VERSION = 3`; Room v3 (`minifig_progress`,
+   `MIGRATION_2_3` + Robolectric-Test), Set-Detail-Abschnitt mit Bild,
+   Zähler, −/+/✓ und „Alle Minifiguren vorhanden“; fehlende Minifiguren im
+   Missing-Screen; Backup v2 (v1 bleibt importierbar) inkl.
+   `minifigProgress`; `aggregateMissingMinifigs` + Tests.
+
+Abnahme:
+- [x] Undo funktioniert mehrstufig per Toolbar/Snackbar; Fehlklicks auf
+      Häkchen lassen sich zurücknehmen; Bulk-Undo stellt vorherige Mengen her.
+- [x] Filter/Sortierung bleiben nach App-Neustart erhalten.
+- [x] Missing-Screen erlaubt Suche und +/−/✓ pro Set-Vorkommen; Aggregat
+      aktualisiert sich; fehlende Minifiguren werden angezeigt und erfassbar.
+- [x] Minifiguren in Set-Detail sichtbar/erfassbar; Katalog- und Room-Schema
+      migriert (1→2→3), Python-/JUnit-/Robolectric-Tests + Audit grün.
+- [x] CI grün; APK 0.8.0 (49,3 MB inkl. ML Kit/CameraX; Katalog 23,8 MiB).
+
+**Hinweis M8:** Minifiguren haben einen eigenen Fortschritt und werden nicht
+in „X von Y Teilen“ eingemischt; „Alle Teile vorhanden“ und „Alle
+Minifiguren vorhanden“ sind getrennte Aktionen. Minifiguren-Exporte
+(BrickLink/Pick a Brick) bleiben offen für eine spätere Erweiterung.
+
 ### 5.7 Iterationsbericht (Template)
 
 Nach jedem Meilenstein an den Nutzer:

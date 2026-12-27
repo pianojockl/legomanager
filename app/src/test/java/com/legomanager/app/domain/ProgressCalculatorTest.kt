@@ -139,6 +139,30 @@ class ProgressCalculatorTest {
     }
 
     @Test
+    fun `aggregateMissingMinifigs combines same figure across sets`() {
+        val setA = setSummary("100-1", "Set A")
+        val setB = setSummary("200-1", "Set B")
+        val fig = "fig-0001"
+        val missing = aggregateMissingMinifigs(
+            listOf(
+                setA to listOf(
+                    SetMinifig(fig, "Pilot", 2, null, 1),
+                    SetMinifig("fig-0002", "Robot", 1, null, 1),
+                ),
+                setB to listOf(SetMinifig(fig, "Pilot", 1, null, 0)),
+            ),
+        )
+
+        assertEquals(2, missing.size)
+        val pilot = missing.first { it.figNum == fig }
+        assertEquals(2, pilot.missingQty)
+        assertEquals(2, pilot.occurrences.size)
+        assertEquals(1, pilot.occurrences.first { it.setNum == "100-1" }.missingQty)
+        assertEquals(1, pilot.occurrences.first { it.setNum == "200-1" }.missingQty)
+        assertEquals("Robot", missing.first { it.figNum == "fig-0002" }.name)
+    }
+
+    @Test
     fun `missingAsText has deterministic order and quantities`() {
         val missing = listOf(
             MissingPart(
