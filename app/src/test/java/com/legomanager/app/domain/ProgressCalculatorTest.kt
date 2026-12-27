@@ -147,7 +147,7 @@ class ProgressCalculatorTest {
             listOf(
                 setA to listOf(
                     SetMinifig(fig, "Pilot", 2, null, 1),
-                    SetMinifig("fig-0002", "Robot", 1, null, 1),
+                    SetMinifig("fig-0002", "Robot", 1, null, 0),
                 ),
                 setB to listOf(SetMinifig(fig, "Pilot", 1, null, 0)),
             ),
